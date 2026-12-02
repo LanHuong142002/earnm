@@ -28,5 +28,6 @@
 - [quality] Push payloads must be bounded (Expo rejects >4 KB): cap ids carried in push data in the plan, or a large batch fails every retry and is dropped.
 - [cost] A fresh worktree has no node_modules or .env: run npm ci in both apps and copy .env (docs/test-on-phone.md) before starting implementers, or the first tasks can't run tests.
 - [quality] Expo apps are edge-to-edge on Android, so Screen's KeyboardAvoidingView needs behavior=padding there too; an iOS-only behavior left inputs under the keyboard on Android.
+- [quality] A server-side copy of external files must give the copied row the same id as its storage path; mismatched ids let the orphan-cleanup path destroy a recorded photo's image.
 - [quality] Prefill cuts must count the same unit as the form and server (UTF-16 string.length, zod max), not code points; emoji-heavy text otherwise prefills values the form or server refuses.
 - [cost] This session's worktree can't write into a second worktree (hook), so stacked tickets must run one after the other in the same checkout; plan the order up front.
