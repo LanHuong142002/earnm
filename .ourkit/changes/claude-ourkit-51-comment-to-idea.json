@@ -1,7 +1,11 @@
 {
   "tier": "feature",
-  "tierReason": "Long-press a task or idea comment to start a new idea or drink draft prefilled from it (#51); several screens, mobile only",
-  "sensitiveAreas": [],
+  "tierReason": "#51 now also stores and shows the source comment on the new idea or draft: schema and public API change",
+  "sensitiveAreas": [
+    "schema",
+    "data",
+    "api"
+  ],
   "notSensitiveReason": null,
   "ticket": "51",
   "intake": {
@@ -23,6 +27,21 @@
       "id": 3,
       "decision": "Pass the comment source to the New idea / New draft screens as route params",
       "why": "Text is at most 1000 characters, params survive a reload, and the fromIdea flows already work this way."
+    },
+    {
+      "id": 4,
+      "decision": "#50 keeps the app's 500-character draft note limit",
+      "why": "User answered on 2026-12-02 that 500 is fine."
+    },
+    {
+      "id": 5,
+      "decision": "Store the source as two nullable FKs (task comment, idea comment) with ON DELETE SET NULL on Idea and Draft",
+      "why": "Deleting the comment or its parent clears the source without extra code, and the shown title and author stay current."
+    },
+    {
+      "id": 6,
+      "decision": "An unknown or other-project source comment is dropped, not refused",
+      "why": "A waiting comment may sync after the idea; refusing would lose the user's idea, and dropping leaks nothing."
     }
   ],
   "mode": "hands-off",
@@ -30,12 +49,12 @@
     {
       "id": 1,
       "question": "#51: add 'Sao chép' (copy comment text) to the long-press menu, which needs the expo-clipboard module, or leave it out as built?",
-      "answer": null
+      "answer": "Yes: add 'Sao chép' (expo-clipboard)."
     },
     {
       "id": 2,
       "question": "#51: the 'Từ bình luận của …' line shows on the new idea/draft form only and isn't stored. Should the new idea or draft also keep and show where it came from (needs a schema change)?",
-      "answer": null
+      "answer": "Yes: store where the idea or draft came from and show it."
     }
   ],
   "mockup": {
