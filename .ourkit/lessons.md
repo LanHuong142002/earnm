@@ -1,6 +1,5 @@
 # Lessons
 
-- [quality] A spec with more than one screen needs a navigation map (which move opens what, where back goes); listing screens alone produced replace-based navigation with no back or swipe-back.
 - [quality] Show a mockup and get approval before restyling screens; a token-level restyle (stripes, initials avatars, gradient) was rejected as AI-looking after it was built.
 - [cost] Merging a feature PR from another session while this session still had unpushed commits split #4 across two PRs and left spec and code out of step; merge only from the session that owns the change.
 - [quality] When a provider calls a tested pure decision function, make it act on every field the function returns; a tested cacheStep.show was ignored and leaked another account's projects.
@@ -30,3 +29,4 @@
 - [quality] Client validators for API replies (isX guards) must be checked against the real API response shape, e.g. Prisma Int ids are numbers; add a test using a verbatim API reply
 - [quality] On Expo web, inline RN styles beat stylesheet rules in public/index.html (use !important for web-only overrides such as 16px inputs), and expo-router remounts the root navigator around sign-in, so state that must survive sign-in lives at module level, not in a ref.
 - [quality] A sed edit that inserts the same guard line matched two functions; check each sed insertion's match count before committing.
+- [quality] npm run db:migrate targets the shared development DB in apps/api/.env (a Neon project), not the local test DB; tell implementers so they don't mistake it for production, and say in the PR that the migration was applied there.
