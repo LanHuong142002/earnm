@@ -189,3 +189,14 @@ export const removeMember = (token: string, projectId: string, userId: string) =
 
 export const leaveProject = (token: string, projectId: string) =>
   request<void>(`${projectPath(projectId)}/leave`, { method: "POST", token });
+
+/** The person's private calendar feed: whether it is on and since when (the link itself is not kept). */
+export const getCalendarFeed = (token: string) =>
+  request<unknown>("/me/calendar-feed", { token });
+
+/** Turns the feed on, or replaces the link; the returned path is shown once. */
+export const enableCalendarFeed = (token: string) =>
+  request<unknown>("/me/calendar-feed", { method: "POST", token });
+
+export const disableCalendarFeed = (token: string) =>
+  request<void>("/me/calendar-feed", { method: "DELETE", token });

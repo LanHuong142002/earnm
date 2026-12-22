@@ -412,7 +412,8 @@
         "body": "So the phone can alert you when a reminder is due, even when the app is closed. You can turn this off in Settings.",
         "continue": "Continue",
         "later": "Not now"
-      }
+      },
+      "calendarLink": "Get them in your phone calendar"
     },
     "weekday": {
       "0": "Sun",
@@ -1251,5 +1252,20 @@
       "off": "Off. Still listed in Activity. Reminders still sent.",
       "switchLabel": "Activity notifications for {{name}}"
     }
+  },
+  "calendarFeed": {
+    "title": "Reminders in your calendar",
+    "explain": "Get your task reminders in your phone's calendar app. It rings at the reminder time, even when earnm is closed. Calendars refresh on their own, which can take a few hours.",
+    "privateNote": "This link is private. Anyone who has it can see your reminders, so don't share it.",
+    "turnOn": "Turn on",
+    "addApple": "Add to Apple Calendar",
+    "addGoogle": "Add to Google Calendar",
+    "newLink": "Get a new link",
+    "turnOff": "Turn off",
+    "onSince": "On since {{date}}",
+    "newLinkTitle": "Get a new link?",
+    "newLinkMessage": "The old link stops working. Calendars using it stop getting reminders until you add the new link.",
+    "offTitle": "Turn off calendar reminders?",
+    "offMessage": "The link stops working. Calendars using it stop getting reminders."
   }
 }
