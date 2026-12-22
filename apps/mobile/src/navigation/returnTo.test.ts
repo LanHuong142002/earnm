@@ -61,3 +61,11 @@ describe("createReturnTracker", () => {
     expect(track("signedIn", "ready")).toBeNull();
   });
 });
+
+describe("postSignInTarget", () => {
+  it("goes to the saved page, else a clean home", async () => {
+    const { postSignInTarget } = await import("./returnTo");
+    expect(postSignInTarget("/projects/p/tasks/t")).toBe("/projects/p/tasks/t");
+    expect(postSignInTarget(null)).toBe("/");
+  });
+});

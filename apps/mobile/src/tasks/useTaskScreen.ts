@@ -18,19 +18,27 @@ export function useTaskScreen(projectId: string, taskId: string) {
   const focused = useIsFocused();
   const { identity } = useAuth();
   const { status, projects } = useProjects();
-  const { ready, tasksFor, remove } = useTasks();
+  const { ready, fetchedFor, refresh, tasksFor, remove } = useTasks();
   const [deleting, setDeleting] = useState(false);
 
   const project: Project | null = projects.find((p) => p.id === projectId) ?? null;
   const task: Task | null = tasksFor(projectId).find((x) => x.id === taskId) ?? null;
+  const fetched = fetchedFor(projectId);
   const view = taskView({
     projectFound: project !== null,
     projectsStatus: status,
     tasksReady: ready,
+    tasksFetched: fetched,
     taskFound: task !== null,
   });
 
   const goToTaskList = () => router.dismissTo({ pathname: "/projects/[id]/tasks", params: { id: projectId } });
+
+  // Opened by link with no local copy of the task: fetch before deciding it is gone.
+  const needsFetch = ready && project !== null && task === null && !fetched;
+  useEffect(() => {
+    if (needsFetch) void refresh(projectId).catch(() => {});
+  }, [needsFetch, refresh, projectId]);
 
   // Gone (deleted elsewhere, or refused as not found): to the Task list, which shows the notice.
   // Not while deleting here, which navigates itself.

@@ -14,6 +14,14 @@ export function safeReturnPath(path: unknown): string | null {
 }
 
 /**
+ * Where to go right after a sign-in that followed being signed out: the page the person was sent away from,
+ * else a clean "/" (the router would otherwise keep the previous route's params as a query string on "/").
+ */
+export function postSignInTarget(returnPath: string | null): string {
+  return returnPath ?? "/";
+}
+
+/**
  * Keeps the URL the app was opened at until it is known whether the person is signed in. Call it on every
  * auth change; it returns the path to go to once, after a sign-in that followed being signed out.
  */
