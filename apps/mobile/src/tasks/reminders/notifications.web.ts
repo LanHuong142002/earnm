@@ -1,3 +1,4 @@
+import { getToken } from "../../auth/token-store";
 import type { PermissionState } from "./notificationLogic";
 import type { PlannedNotification } from "./scheduler";
 import { askBrowserPermission, currentWebPushState, isOptedOut, serverKey, subscribeAndRegister, unsubscribeAndForget } from "./webPush";
@@ -16,7 +17,13 @@ export async function permissionState(): Promise<PermissionState> {
 }
 
 export async function requestPermission(): Promise<PermissionState> {
-  return toPermission(await askBrowserPermission());
+  const state = await askBrowserPermission();
+  if (state === "granted") {
+    // Subscribe now, not at the next app start. registerPushToken never throws and respects the opt-out.
+    const token = await getToken().catch(() => null);
+    if (token) await registerPushToken(token);
+  }
+  return toPermission(state);
 }
 
 /** Nothing is scheduled in a browser; the server pushes. */
