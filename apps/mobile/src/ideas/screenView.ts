@@ -8,17 +8,20 @@ export type IdeaScreenView = "ready" | "loading" | "leave";
 
 /**
  * What the idea screens do for the ids in their route: show the idea, wait for the lists to load, or leave for
- * the ideas list (the idea, or its project, is gone).
+ * the ideas list (the idea, or its project, is gone). An idea the local copy lacks is only gone once the
+ * project's ideas have been fetched.
  */
 export function ideaView(args: {
   projectFound: boolean;
   projectsStatus: ProjectsStatus;
   ideasReady: boolean;
+  ideasFetched: boolean;
   ideaFound: boolean;
 }): IdeaScreenView {
   if (!args.projectFound) return args.projectsStatus === "loading" ? "loading" : "leave";
   if (!args.ideasReady) return "loading";
-  return args.ideaFound ? "ready" : "leave";
+  if (args.ideaFound) return "ready";
+  return args.ideasFetched ? "leave" : "loading";
 }
 
 /** Same rule as the "Offline" line: the projects or the profile could not be reached. */

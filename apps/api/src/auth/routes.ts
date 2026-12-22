@@ -9,11 +9,15 @@ import {
   createSignInLimiter, createSignUpLimiter,
 } from "./rate-limit.js";
 import { getAuth, requireAuth } from "./require-auth.js";
-import { cleanupExpiredSessions, createSession, generateToken, revokeSession } from "./sessions.js";
+import {
+  cleanupExpiredSessions, createSession, generateToken, revokeSession, WEB_SESSION_LIFETIME_MS,
+} from "./sessions.js";
 
 export interface AuthRouterDeps {
   prisma: PrismaClient;
   now: () => Date;
+  /** Browser origins allowed to call the API; a request from one of them gets a web-length session. */
+  webOrigins?: string[];
 }
 
 export interface PublicUser {
@@ -54,24 +58,39 @@ const displayNameSchema = z
   .transform((s) => s.normalize("NFC"))
   .refine((s) => charLength(s) >= 1 && charLength(s) <= 50);
 
+const clientSchema = z.enum(["web", "app"]).optional();
+
+function expiryFor(
+  client: "web" | "app" | undefined,
+  fromWebOrigin: boolean,
+  at: Date,
+): Date | undefined {
+  return client === "web" || fromWebOrigin ? new Date(at.getTime() + WEB_SESSION_LIFETIME_MS) : undefined;
+}
+
 const signUpSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   displayName: displayNameSchema,
+  client: clientSchema,
 });
 
 const signInSchema = z.object({
   email: emailSchema,
   // Not length-limited tightly: a wrong-length password is just a wrong password.
   password: z.string().max(1024).transform((s) => s.normalize("NFC")),
+  client: clientSchema,
 });
 
 function tooManyAttempts(): AppError {
   return new AppError(429, "too_many_attempts", "Too many attempts. Try again later.");
 }
 
-export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
+export function createAuthRouter({ prisma, now, webOrigins }: AuthRouterDeps): Router {
   const router = Router();
+  const allowedOrigins = new Set(webOrigins ?? []);
+  const fromWebOrigin = (origin: string | undefined): boolean =>
+    origin !== undefined && allowedOrigins.has(origin);
   // Build the dummy hash now so the first unknown-email sign-in costs one scrypt like any other.
   void warmDummyHash();
   const limiter = createSignInLimiter({ now });
@@ -80,7 +99,7 @@ export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
   router.post("/sign-up", async (req, res, next) => {
     try {
       // Only attempts with a valid body count toward the per-IP limit.
-      const { email, password, displayName } = signUpSchema.parse(req.body);
+      const { email, password, displayName, client } = signUpSchema.parse(req.body);
       const handle = signUpLimiter.tryAcquire({ email: "", ip: req.ip ?? "unknown" });
       if (!handle) throw tooManyAttempts();
       signUpLimiter.fail(handle);
@@ -94,7 +113,9 @@ export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
             email,
             passwordHash,
             displayName,
-            sessions: { create: { tokenHash, lastUsedAt: now() } },
+            sessions: {
+              create: { tokenHash, lastUsedAt: now(), expiresAt: expiryFor(client, fromWebOrigin(req.get("origin")), now()) ?? null },
+            },
           },
         });
       } catch (err) {
@@ -112,7 +133,7 @@ export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
   router.post("/sign-in", async (req, res, next) => {
     let handle: AttemptHandle | null = null;
     try {
-      const { email, password } = signInSchema.parse(req.body);
+      const { email, password, client } = signInSchema.parse(req.body);
       handle = limiter.tryAcquire({ email, ip: req.ip ?? "unknown" });
       if (!handle) throw tooManyAttempts();
       const user = await prisma.user.findUnique({ where: { email } });
@@ -123,7 +144,7 @@ export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
         limiter.fail(handle);
         throw new AppError(401, "invalid_credentials", "Wrong email or password.");
       }
-      const token = await createSession(prisma, user.id, now());
+      const token = await createSession(prisma, user.id, now(), expiryFor(client, fromWebOrigin(req.get("origin")), now()));
       res.status(200).json({ token, user: toPublicUser(user) });
     } catch (err) {
       next(err);

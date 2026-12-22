@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { type Href, useRouter } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { goBack } from "../../navigation/goBack";
+import { Alert } from "../../ui/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
@@ -16,6 +18,12 @@ import { CaptionSheet } from "./CaptionSheet";
 import { afterDelete, overlayOf, viewerStart } from "./photoUi";
 import type { Photo } from "./types";
 import { useParentPhotos } from "./useParentPhotos";
+
+function screenOf(kind: Parent["kind"], projectId: string, id: string): Href {
+  if (kind === "task") return { pathname: "/projects/[id]/tasks/[taskId]", params: { id: projectId, taskId: id } };
+  if (kind === "idea") return { pathname: "/projects/[id]/ideas/[ideaId]", params: { id: projectId, ideaId: id } };
+  return { pathname: "/projects/[id]/drafts/[draftId]", params: { id: projectId, draftId: id } };
+}
 
 /**
  * The full-screen viewer (mockups 3a to 3e): black, swipes between the photos of a task or idea, "n / total" on top, the
@@ -39,10 +47,14 @@ export function PhotoViewer({ parent, parentKnown, photoId }: { parent: Parent; 
   const total = p.photos.length;
   const ready = !p.loading && parentKnown;
 
+  // The task, idea or draft these photos belong to: where to go when there is nothing to go back to.
+  const { kind, projectId, id } = parent;
+  const parentScreen = useMemo(() => screenOf(kind, projectId, id), [kind, projectId, id]);
+
   // Nothing left to show (everything deleted here or elsewhere): close.
   useEffect(() => {
-    if (ready && total === 0) router.back();
-  }, [ready, total, router]);
+    if (ready && total === 0) goBack(router, parentScreen);
+  }, [ready, total, router, parentScreen]);
 
   const startAt = viewerStart(p.photos, photoId);
   const at = Math.min(picked ?? startAt, Math.max(0, total - 1));
@@ -73,7 +85,7 @@ export function PhotoViewer({ parent, parentKnown, photoId }: { parent: Parent; 
               }
               const next = afterDelete(at, total);
               if (next === null) {
-                router.back();
+                goBack(router, parentScreen);
                 return;
               }
               setIndex(next);
@@ -96,7 +108,7 @@ export function PhotoViewer({ parent, parentKnown, photoId }: { parent: Parent; 
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={t("tasks.photos.close")}
-      onPress={() => router.back()}
+      onPress={() => goBack(router, parentScreen)}
       style={{ width: layout.controlHeight, height: layout.controlHeight, alignItems: "center", justifyContent: "center" }}
     >
       <Ionicons name="close" size={iconSize.lg} color={onFixed} />

@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 import { useCallback, useState } from "react";
 
 import { pickerOptions, pickerProblem, type PickSource } from "./photoUi";
@@ -40,10 +40,10 @@ export function usePhotoPicker(freePlaces: number) {
   return {
     pick,
     /** The i18n key of the refusal message, or null. */
-    problemKey: denied ? pickerProblem(denied) : null,
+    problemKey: denied ? (Platform.OS === "web" ? "tasks.photos.webDenied" : pickerProblem(denied)) : null,
     dismiss: useCallback(() => setDenied(null), []),
     openSettings: useCallback(() => {
-      void Linking.openSettings();
+      if (Platform.OS !== "web") void Linking.openSettings();
     }, []),
   };
 }

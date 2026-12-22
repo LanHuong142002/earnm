@@ -1,6 +1,8 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { goBack } from "../../../../../navigation/goBack";
+import { Alert } from "../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useIngredients } from "../../../../../ingredients/IngredientsProvider";
@@ -102,7 +104,7 @@ export default function EditProjectScreen() {
       onSubmit={async (fields, opened) => {
         // Only what the person changed since the form opened; the rest may have been refreshed meanwhile.
         const result = await update(project.id, changedFields(opened, fields));
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]", params: { id } });
         return result;
       }}
       extra={<Button label={t("projects.deleteButton")} variant="danger" onPress={confirmDelete} />}

@@ -1,5 +1,6 @@
-# Render Blueprint for the earnm API. See docs/deploy.md for setup steps.
-# Secret values (DATABASE_URL, INTERNAL_SECRET, TRUST_PROXY, and the optional INVITE_INSTALL_URL, INVITE_CODE_KEY and the CLOUDINARY_* variables) are entered in
+# Render Blueprint for the earnm API (earnm-api) and the web build (earnm-web, a free static site).
+# See docs/deploy.md for setup steps.
+# Secret values (DATABASE_URL, INTERNAL_SECRET, TRUST_PROXY, WEB_ORIGINS, and the optional INVITE_INSTALL_URL, INVITE_CODE_KEY and the CLOUDINARY_* variables) are entered in
 # Render's dashboard, never in this file.
 services:
   - type: web
@@ -37,3 +38,43 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      # Origin(s) of the web build allowed by CORS, comma-separated, e.g. https://earnm-web.onrender.com. Set after earnm-web exists.
+      - key: WEB_ORIGINS
+        sync: false
+  - type: web
+    name: earnm-web
+    runtime: static
+    rootDir: apps/mobile
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npx expo export -p web
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Public API address baked into the bundle at build time. Not a secret.
+      - key: EXPO_PUBLIC_API_URL
+        value: https://earnm-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self' data:; connect-src 'self' https://earnm-api.onrender.com https://api.cloudinary.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()

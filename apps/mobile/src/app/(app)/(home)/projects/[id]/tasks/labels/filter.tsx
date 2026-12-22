@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { goBack } from "../../../../../../../navigation/goBack";
 import { DEFAULT_FILTERS } from "../../../../../../../tasks/filters";
 import { toggleFilterLabel } from "../../../../../../../tasks/labelSheets";
 import { LabelChip } from "../../../../../../../tasks/LabelChip";
@@ -20,9 +21,9 @@ export default function LabelFilterSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { filtersFor, setFilters } = useTasks();
   const { project, ready, labels, gone, focused, router } = useLabelScreen(id);
-  useCloseWhenGone(gone, focused, null, () => router.back());
+  useCloseWhenGone(gone, focused, null, () => goBack(router, { pathname: "/projects/[id]/tasks", params: { id } }));
 
-  const close = () => router.back();
+  const close = () => goBack(router, { pathname: "/projects/[id]/tasks", params: { id } });
   if (!project || !ready) return <SheetFrame title={t("tasks.labels.filterTitle")}><View /></SheetFrame>;
 
   const filters = filtersFor(project.id);

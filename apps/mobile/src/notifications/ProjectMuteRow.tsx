@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Switch, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/useTheme";
 import { Card } from "../ui/Card";
+import { Switch } from "../ui/Switch";
 import { ErrorText } from "../ui/ErrorText";
 import { useNotificationSettings } from "./useNotificationSettings";
 

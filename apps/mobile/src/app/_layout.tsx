@@ -4,10 +4,10 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { Stack } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
-import { Appearance } from "react-native";
+import { Appearance, Platform } from "react-native";
 import { I18nextProvider } from "react-i18next";
 
 import { ActivityProvider, useActivity } from "../activity/ActivityProvider";
@@ -22,16 +22,46 @@ import { asyncStorageStore } from "../sync/asyncStorageStore";
 import { NotificationGlue } from "../tasks/reminders/NotificationGlue";
 import { TasksProvider } from "../tasks/TasksProvider";
 import { readAppearance, schemeOverride } from "../theme/appearance";
+import { createReturnTracker, postSignInTarget } from "../navigation/returnTo";
+import { DialogHost } from "../ui/DialogHost";
 
 void SplashScreen.preventAutoHideAsync();
 
+// The URL the web app was opened at, read before any auth redirect rewrites it.
+const launchPath =
+  Platform.OS === "web" && typeof window !== "undefined" ? window.location.pathname + window.location.search : null;
+// Module-level, not refs: the navigator remounts around sign-in, which would forget a ref.
+const returnTracker = createReturnTracker(launchPath);
+const webReturn: { wasSignedOut: boolean; pendingTarget: string | null } = { wasSignedOut: false, pendingTarget: null };
+
 function RootNavigator() {
-  const { status } = useAuth();
+  const { status, profileStatus } = useAuth();
   const { markEventsRead } = useActivity();
+  const router = useRouter();
 
   useEffect(() => {
     if (status !== "loading") SplashScreen.hide();
   }, [status]);
+
+  // Web only: after signing in, open the page the link pointed at (or a clean "/").
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const returnPath = returnTracker(status, profileStatus);
+    if (status === "signedOut") webReturn.wasSignedOut = true;
+    if (status !== "signedIn" || !webReturn.wasSignedOut) return;
+    webReturn.wasSignedOut = false;
+    webReturn.pendingTarget = postSignInTarget(returnPath);
+  }, [status, profileStatus]);
+
+  // The guard's own redirect lands on "/" (sometimes carrying the old route's params) after sign-in.
+  // Wait until it has, then go to the saved page, or to a clean "/".
+  const pathname = usePathname();
+  useEffect(() => {
+    const target = webReturn.pendingTarget;
+    if (Platform.OS !== "web" || !target || status !== "signedIn" || pathname !== "/") return;
+    webReturn.pendingTarget = null;
+    router.replace(target as never);
+  }, [pathname, status, router]);
 
   if (status === "loading") return null;
   return (
@@ -88,6 +118,7 @@ export default function RootLayout() {
                   <ProductsProvider>
                     <DraftsProvider>
                       <RootNavigator />
+                      <DialogHost />
                     </DraftsProvider>
                   </ProductsProvider>
                 </IngredientsProvider>

@@ -4,6 +4,7 @@ import {
   activityEventIds,
   easProjectId,
   permissionFromResponse,
+  reminderBanner,
   shouldAskAfterSave,
   showPermissionNotice,
   tapDestination,
@@ -125,5 +126,18 @@ describe("tapFound", () => {
     expect(tapFound({ type: "idea", projectId: "p1", ideaId: "x" }, lookups)).toBe(false);
     expect(tapFound({ type: "members", projectId: "p1" }, lookups)).toBe(true);
     expect(tapFound({ type: "project", projectId: "p2" }, lookups)).toBe(false);
+  });
+});
+
+describe("reminderBanner", () => {
+  it("always shows the browser note on the web, even with no reminders or granted permission", () => {
+    expect(reminderBanner("web", "denied", 2)).toBe("browser");
+    expect(reminderBanner("web", null, 0)).toBe("browser");
+    expect(reminderBanner("web", "granted", 0)).toBe("browser");
+  });
+  it("keeps the phone's notice rules on ios and android", () => {
+    expect(reminderBanner("ios", "denied", 2)).toBe("settings");
+    expect(reminderBanner("android", "denied", 0)).toBeNull();
+    expect(reminderBanner("ios", "granted", 2)).toBeNull();
   });
 });

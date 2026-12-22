@@ -1,7 +1,9 @@
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { goBack } from "../../../../../../../navigation/goBack";
+import { Alert } from "../../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useDrafts } from "../../../../../../../drafts/DraftsProvider";
@@ -128,7 +130,7 @@ function LineForm({ project, draft, line, preset }: { project: LineProject; draf
       } else {
         ok = (await addLine(project.id, draft.id, { kind: "new", ...v })).ok;
       }
-      if (ok) router.back();
+      if (ok) goBack(router, { pathname: "/projects/[id]/drafts/[draftId]", params: { id: project.id, draftId: draft.id } });
       else setFormError(t("errors.generic"));
     } catch {
       setFormError(t("errors.generic"));
@@ -147,7 +149,7 @@ function LineForm({ project, draft, line, preset }: { project: LineProject; draf
         style: "destructive",
         onPress: () => {
           void removeLine(project.id, draft.id, line.id);
-          router.back();
+          goBack(router, { pathname: "/projects/[id]/drafts/[draftId]", params: { id: project.id, draftId: draft.id } });
         },
       },
     ]);

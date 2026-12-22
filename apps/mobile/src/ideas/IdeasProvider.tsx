@@ -41,6 +41,8 @@ export type IdeaMutationResult<T = object> = ({ ok: true } & T) | { ok: false; e
 type IdeasContextValue = {
   /** True once the local copy for the signed-in person is loaded. Mutations and refresh wait for it. */
   ready: boolean;
+  /** Whether a fetch of the project's ideas has finished (or failed) this session, so a missing one is really gone. */
+  fetchedFor: (projectId: string) => boolean;
   /** Whether the project's ideas are known (cached or fetched). Until then a screen shows its skeleton. */
   loadedFor: (projectId: string) => boolean;
   /** The project's ideas with the waiting changes laid over them. Not sorted or filtered (see `order.ts`, `filters.ts`). */
@@ -86,6 +88,7 @@ export function IdeasProvider({ children }: { children: ReactNode }) {
 
   const cacheRef = useRef<IdeaCache>(cache);
   const readyRef = useRef(false);
+  const [fetched, setFetched] = useState<ReadonlySet<string>>(new Set());
   /** Whose copy `cacheRef` is; null until the owner check has run. */
   const loadedOwnerRef = useRef<string | null>(null);
   const genRef = useRef(0);
@@ -156,6 +159,7 @@ export function IdeasProvider({ children }: { children: ReactNode }) {
     setWaiting([]);
     setRejectedNotice(null);
     setReady(false);
+    setFetched(new Set());
   }, [cycle]);
 
   // Load the local copy once the person is known (the stored id when the profile is still offline). The copy of
@@ -324,19 +328,34 @@ export function IdeasProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback<IdeasContextValue["refresh"]>(
     async (projectId) => {
       if (!readyRef.current) return "skipped";
-      return runExclusive(async () => {
-        await cycle.idle();
-        return cycle.refresh(projectId);
-      });
+      const session = genRef.current;
+      // "skipped" asked the server nothing; a failure still ends the wait. A result from an ended session is ignored.
+      const settle = () => {
+        if (genRef.current === session) setFetched((current) => new Set(current).add(projectId));
+      };
+      try {
+        const result = await runExclusive(async () => {
+          await cycle.idle();
+          return cycle.refresh(projectId);
+        });
+        if (result !== "skipped") settle();
+        return result;
+      } catch (error) {
+        settle();
+        throw error;
+      }
     },
     [runExclusive, cycle],
   );
 
   const dismissRejectedNotice = useCallback(() => setRejectedNotice(null), []);
 
+  const fetchedFor = useCallback((projectId: string) => fetched.has(projectId), [fetched]);
+
   const value = useMemo<IdeasContextValue>(
     () => ({
       ready,
+      fetchedFor,
       loadedFor,
       ideasFor,
       pendingFor,
@@ -349,7 +368,7 @@ export function IdeasProvider({ children }: { children: ReactNode }) {
       rejectedNotice,
       dismissRejectedNotice,
     }),
-    [ready, loadedFor, ideasFor, pendingFor, create, update_, setStatus, vote, remove, refresh, rejectedNotice, dismissRejectedNotice],
+    [ready, fetchedFor, loadedFor, ideasFor, pendingFor, create, update_, setStatus, vote, remove, refresh, rejectedNotice, dismissRejectedNotice],
   );
 
   return <IdeasContext.Provider value={value}>{children}</IdeasContext.Provider>;

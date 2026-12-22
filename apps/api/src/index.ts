@@ -25,6 +25,7 @@ const app = createApp({
   prisma,
   now,
   trustProxy: config.trustProxy,
+  webOrigins: config.webOrigins,
   internalSecret: config.internalSecret,
   inviteInstallUrl: config.inviteInstallUrl,
   inviteCodeKey: config.inviteCodeKey,

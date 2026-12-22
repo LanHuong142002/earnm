@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { goBack } from "../../../../../../../navigation/goBack";
 import { toggleTaskLabel } from "../../../../../../../tasks/labelSheets";
 import { LabelChip } from "../../../../../../../tasks/LabelChip";
 import { SheetFrame, SheetLink } from "../../../../../../../tasks/SheetFrame";
@@ -22,7 +23,7 @@ export default function PickLabelsSheet() {
   const { setTaskLabels } = useTasks();
   const { project, ready, labels, task, gone, focused, router } = useLabelScreen(id, { taskId });
   const [error, setError] = useState<string | null>(null);
-  useCloseWhenGone(gone, focused, null, () => router.back());
+  useCloseWhenGone(gone, focused, null, () => goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id, taskId } }));
 
   const title = t("tasks.labels.pickTitle");
   if (!project || !ready || !task) {
@@ -50,7 +51,7 @@ export default function PickLabelsSheet() {
     router.push({ pathname: "/projects/[id]/tasks/labels/form", params: { id: project.id, taskId: task.id } });
 
   return (
-    <SheetFrame title={title} right={<SheetLink label={t("tasks.labels.done")} onPress={() => router.back()} strong />}>
+    <SheetFrame title={title} right={<SheetLink label={t("tasks.labels.done")} onPress={() => goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id, taskId } })} strong />}>
       {labels.length === 0 ? (
         <>
           <View style={{ gap: spacing[0] }}>

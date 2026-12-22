@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/useTheme";
 import { Card } from "../ui/Card";
+import { Switch } from "../ui/Switch";
 import { PressableScale } from "../ui/PressableScale";
 import type { TaskFilters } from "./filters";
 import { labelSummary } from "./labelDisplay";

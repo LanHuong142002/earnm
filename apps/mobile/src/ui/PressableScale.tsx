@@ -18,22 +18,29 @@ type Props = Omit<PressableProps, "style" | "children"> & {
 };
 
 // Scales to 0.97 while pressed. Reduce Motion: no scale.
-export function PressableScale({ style, children, onPressIn, onPressOut, ...rest }: Props) {
+export function usePressScale() {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const pressIn = () => {
+    if (!reduced) scale.set(withTiming(motion.press.scale, { duration: motion.press.duration }));
+  };
+  const pressOut = () => scale.set(withTiming(1, { duration: motion.press.duration }));
+  return { animated, pressIn, pressOut };
+}
+
+export function PressableScale({ style, children, onPressIn, onPressOut, ...rest }: Props) {
+  const { animated, pressIn, pressOut } = usePressScale();
 
   return (
     <AnimatedPressable
       {...rest}
       onPressIn={(e) => {
-        if (!reduced) {
-          scale.set(withTiming(motion.press.scale, { duration: motion.press.duration }));
-        }
+        pressIn();
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.set(withTiming(1, { duration: motion.press.duration }));
+        pressOut();
         onPressOut?.(e);
       }}
       style={[animated, style]}

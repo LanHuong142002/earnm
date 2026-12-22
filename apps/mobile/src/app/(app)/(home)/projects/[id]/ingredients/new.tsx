@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { emptyIngredientForm } from "../../../../../../ingredients/display";
 import { IngredientForm } from "../../../../../../ingredients/IngredientForm";
 import { useIngredients } from "../../../../../../ingredients/IngredientsProvider";
+import { goBack } from "../../../../../../navigation/goBack";
 import { useGoToProjectList } from "../../../../../../projects/useProjectNav";
 import { useProjects } from "../../../../../../projects/ProjectsProvider";
 import { projectView } from "../../../../../../projects/routing";
@@ -36,7 +37,7 @@ export default function NewIngredientScreen() {
       onSubmit={async (form, purchase) => {
         const result = await create(project.id, { name: form.name, mode: form.mode, purchase, isDefault: form.isDefault });
         // Back to the list the form was opened from; the filled-in form isn't left in the history.
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]/ingredients", params: { id } });
         return result.ok;
       }}
     />

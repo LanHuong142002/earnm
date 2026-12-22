@@ -4,7 +4,7 @@ import { idea } from "./fixtures";
 import { canEditAs, ideaDayOf, ideaStatusTone, ideaView, isOnline, voteChoice, voteLabels, votePressedState } from "./screenView";
 
 describe("ideaView", () => {
-  const base = { projectFound: true, projectsStatus: "ready" as const, ideasReady: true, ideaFound: true };
+  const base = { projectFound: true, projectsStatus: "ready" as const, ideasReady: true, ideasFetched: true, ideaFound: true };
   it("shows the idea when everything is known", () => expect(ideaView(base)).toBe("ready"));
   it("waits while the projects load", () => {
     expect(ideaView({ ...base, projectFound: false, projectsStatus: "loading" })).toBe("loading");
@@ -15,6 +15,12 @@ describe("ideaView", () => {
   });
   it("waits for the local copy before judging the idea", () => {
     expect(ideaView({ ...base, ideasReady: false, ideaFound: false })).toBe("loading");
+  });
+  it("waits for the first fetch before judging an idea the local copy does not have", () => {
+    expect(ideaView({ ...base, ideasFetched: false, ideaFound: false })).toBe("loading");
+  });
+  it("shows a cached idea without waiting for the fetch", () => {
+    expect(ideaView({ ...base, ideasFetched: false })).toBe("ready");
   });
   it("leaves when the idea is gone", () => expect(ideaView({ ...base, ideaFound: false })).toBe("leave"));
 });

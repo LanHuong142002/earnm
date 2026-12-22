@@ -1,4 +1,5 @@
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { Alert } from "../../ui/alert";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 

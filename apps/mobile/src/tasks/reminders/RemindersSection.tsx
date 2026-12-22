@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { AppState, Linking, StyleSheet, Text, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { useTapOnce } from "../../projects/useProjectNav";
@@ -12,7 +12,7 @@ import { PressableScale } from "../../ui/PressableScale";
 import type { Task } from "../types";
 import { MAX_REMINDERS_PER_TASK } from "./formState";
 import { permissionState } from "./notifications";
-import { showPermissionNotice, type PermissionState } from "./notificationLogic";
+import { reminderBanner, type PermissionState } from "./notificationLogic";
 import { onScheduleSignal } from "./scheduleSignal";
 import { reminderRowLines } from "./rowLines";
 import { usePeople } from "./usePeople";
@@ -46,6 +46,7 @@ export function RemindersSection({ projectId, task }: { projectId: string; task:
     };
   }, []);
 
+  const banner = reminderBanner(Platform.OS, permission, reminders.length);
   const full = reminders.length >= MAX_REMINDERS_PER_TASK;
   const done = task.status === "done";
   const open = (reminderId?: string) =>
@@ -87,7 +88,13 @@ export function RemindersSection({ projectId, task }: { projectId: string; task:
         </View>
       ) : null}
 
-      {showPermissionNotice(permission, reminders.length) ? (
+      {banner === "browser" ? (
+        <View style={{ backgroundColor: colors.field, borderRadius: radius.field, padding: spacing[2] }}>
+          <Text style={[typography.label, { color: colors.textSecondary }]}>{t("tasks.reminders.webNotice")}</Text>
+        </View>
+      ) : null}
+
+      {banner === "settings" ? (
         <View style={{ backgroundColor: colors.dangerBg, borderRadius: radius.field, padding: spacing[2], gap: spacing[0] }}>
           <Text style={[typography.label, { color: colors.danger }]}>{t("tasks.reminders.notice")}</Text>
           <PressableScale

@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { goBack } from "../../navigation/goBack";
 import { useTheme } from "../../theme/useTheme";
 import { Button } from "../../ui/Button";
 import { SheetFrame } from "../SheetFrame";
@@ -17,6 +18,7 @@ import { signalSchedule } from "./scheduleSignal";
 export function PermissionSheet() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { id, taskId } = useLocalSearchParams<{ id: string; taskId: string }>();
   const { colors, typography, spacing, radius, iconSize } = useTheme();
   const [busy, setBusy] = useState(false);
 
@@ -29,7 +31,7 @@ export function PermissionSheet() {
       // The system could not ask: nothing to do, the reminder is saved.
     } finally {
       setBusy(false);
-      router.back();
+      goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id, taskId } });
     }
   }
 
@@ -57,7 +59,7 @@ export function PermissionSheet() {
       </View>
       <View style={{ gap: spacing[0] }}>
         <Button label={t("tasks.reminders.permission.continue")} loading={busy} onPress={() => void proceed()} />
-        <Button label={t("tasks.reminders.permission.later")} variant="secondary" disabled={busy} onPress={() => router.back()} />
+        <Button label={t("tasks.reminders.permission.later")} variant="secondary" disabled={busy} onPress={() => goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id, taskId } })} />
       </View>
     </SheetFrame>
   );

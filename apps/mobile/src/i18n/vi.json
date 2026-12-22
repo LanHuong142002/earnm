@@ -368,6 +368,7 @@
       "waiting": "Chờ lưu",
       "editA11y": "Chạm để sửa lời nhắc",
       "notice": "Thông báo của earnm đang tắt, nên điện thoại này sẽ không báo. Người khác vẫn nhận bình thường.",
+      "webNotice": "Trình duyệt này không nhắc bạn. Lời nhắc sẽ đến app earnm trên điện thoại.",
       "openSettings": "Mở Cài đặt",
       "newTitle": "Lời nhắc mới",
       "editTitle": "Sửa lời nhắc",
@@ -671,6 +672,7 @@
       "discard": "Bỏ ảnh này",
       "cameraDenied": "{{app}} chưa được dùng camera. Bật quyền camera trong Cài đặt để chụp ảnh.",
       "libraryDenied": "{{app}} chưa được xem thư viện ảnh. Bật quyền trong Cài đặt để chọn ảnh.",
+      "webDenied": "Hãy cho phép truy cập ảnh trong cài đặt trình duyệt, rồi thử lại.",
       "openSettings": "Mở Cài đặt",
       "droppedNotice": "{{count}} ảnh không được thêm vì task chỉ chứa tối đa 10 ảnh.",
       "failedNotice": "{{count}} ảnh không đọc được nên chưa được thêm.",
@@ -731,7 +733,13 @@
     "unknownCreator": "một thành viên cũ",
     "revoke": "Thu hồi",
     "revokeConfirmTitle": "Thu hồi lời mời này?",
-    "revokeConfirmMessage": "Mã sẽ ngừng dùng được ngay."
+    "revokeConfirmMessage": "Mã sẽ ngừng dùng được ngay.",
+    "codeLabel": "Mã mời",
+    "linkLabel": "Liên kết mời",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "copyUnavailable": "Không sao chép được ở đây. Hãy chọn đoạn chữ ở trên và sao chép thủ công.",
+    "dismiss": "Đóng"
   },
   "join": {
     "entry": "Tham gia bằng mã",

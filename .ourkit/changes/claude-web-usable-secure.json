@@ -1,0 +1,207 @@
+{
+  "tier": "feature",
+  "tierReason": "Makes the app work safely on the web: CORS and security headers on the public API, a web token store and a 30-day cap on web sessions (auth, schema), and a new static site deploy; user confirmed Feature",
+  "sensitiveAreas": [
+    "auth",
+    "public-api",
+    "schema"
+  ],
+  "notSensitiveReason": null,
+  "mockup": {
+    "needed": false,
+    "reason": "Owner waived visual review on 2026-12-22 (build, ship, merge without asking); visible changes reuse existing phone UI patterns: web dialogs mirror the native alerts, date inputs are the browser's own, the invite code card reuses Card + Button"
+  },
+  "mockupApproval": null,
+  "planApproval": "12f335e1b8e447b24e6e2f56bb0d64b8778172509d69d01009136e8d04d08fa9",
+  "taskStatus": {
+    "1": {
+      "status": "done"
+    },
+    "2": {
+      "status": "done"
+    },
+    "3": {
+      "status": "done"
+    },
+    "4": {
+      "status": "done"
+    },
+    "5": {
+      "status": "done"
+    },
+    "6": {
+      "status": "done"
+    },
+    "7": {
+      "status": "done"
+    },
+    "8": {
+      "status": "done"
+    },
+    "9": {
+      "status": "done"
+    },
+    "10": {
+      "status": "done"
+    },
+    "11": {
+      "status": "done"
+    }
+  },
+  "review": {
+    "findings": [
+      {
+        "id": 1,
+        "severity": "blocking",
+        "text": "render.yaml CSP connect-src allows only 'self' and the API, but web photo upload POSTs to https://api.cloudinary.com (apps/mobile/src/tasks/photos/uploads.ts:121): on the deployed site every photo upload is blocked by CSP (R7 photo flow, R18).",
+        "resolved": true
+      },
+      {
+        "id": 2,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/ui/dialogQueue.ts cancelCurrent / DialogHost: backdrop, Escape and onRequestClose dismiss even when options.cancelable === false, so a forced-choice dialog can be skipped.",
+        "resolved": true
+      },
+      {
+        "id": 3,
+        "severity": "non-blocking",
+        "text": "apps/api/src/auth/routes.ts: the 30-day cap relies on the web client sending client: \"web\"; a caller that omits it gets a 90-day sliding session. Inherent to the spec's design; no change.",
+        "resolved": true
+      },
+      {
+        "id": 4,
+        "severity": "non-blocking",
+        "text": "apps/api/src/auth/routes.ts: the 30-day web cap is applied only when the body says client:\"web\"; also apply it when the request's Origin is in WEB_ORIGINS, which a browser always sends (defence in depth, sensitive reviewer).",
+        "resolved": true
+      },
+      {
+        "id": 5,
+        "severity": "non-blocking",
+        "text": "apps/api/src/config.ts: a mistyped WEB_ORIGINS entry (trailing slash, path) never matches and silently blocks the web app; validate each entry with new URL(o).origin === o.",
+        "resolved": true
+      },
+      {
+        "id": 6,
+        "severity": "non-blocking",
+        "text": "apps/api/src/app.ts: cors now answers every OPTIONS with 204 (no allow-origin for foreign origins) and helmet adds COOP/Origin-Agent-Cluster/X-DNS-Prefetch-Control to every response; harmless public-API change, to be stated in the PR.",
+        "resolved": true
+      },
+      {
+        "id": 7,
+        "severity": "non-blocking",
+        "text": "apps/mobile/public/index.html: <meta httpEquiv> should be http-equiv.",
+        "resolved": true
+      },
+      {
+        "id": 8,
+        "severity": "blocking",
+        "text": "apps/mobile/src/ui/dialogQueue.ts:35: the cancelable:false guard was also added to pressButton, so no button of a non-cancelable dialog can be pressed and the dialog can never close (second review).",
+        "resolved": true
+      },
+      {
+        "id": 9,
+        "severity": "non-blocking",
+        "text": "docs/deploy.md: say that a malformed WEB_ORIGINS now stops the API from booting (second sensitive review).",
+        "resolved": true
+      },
+      {
+        "id": 10,
+        "severity": "blocking",
+        "text": "QA criterion 17: text inputs must be at least 16px on iPhone; Title and Description inputs computed 15px because TextField's inline typography.body beats the index.html rule.",
+        "resolved": true
+      }
+    ],
+    "reviewed": "a77f8f453255f7e581c71b7dc01f6c9703dc1f562d064ba57488fb004f4b91ca"
+  },
+  "qa": {
+    "results": {
+      "1": {
+        "result": "pass",
+        "evidence": "Live API with WEB_ORIGINS=localhost:8081,8090: allowed Origin gets ACAO + Vary: Origin; Origin http://evil.test gets 200 with no ACAO; no Origin gets 200 as before; preflight from 8090 gets 204 with methods and allow-headers. web-access.test.ts covers the same, and passed in the test gate.",
+        "criterion": "With `WEB_ORIGINS` set to the web origin: a request from that origin gets the CORS headers and succeeds; a request from another origin gets no `Access-Control-Allow-Origin`; a request without `Origin` behaves as before. An API test covers all three, and a preflight."
+      },
+      "2": {
+        "result": "pass",
+        "evidence": "Live responses carry nosniff, Referrer-Policy no-referrer, HSTS, X-Frame-Options DENY, Cross-Origin-* headers and no X-Powered-By; web-access.test.ts checks it; the full API suite passed in ourkit gate run test.",
+        "criterion": "An API test checks that a response has the security headers and no `X-Powered-By`. The existing API test suite still passes."
+      },
+      "3": {
+        "result": "pass",
+        "evidence": "Web build: reload kept the session; sign-out went to /sign-in and removed session_token from localStorage; sign-in again worked. Sign-up of a new account checked earlier in QA (lands on Home, token stored).",
+        "criterion": "On the web build: sign up, reload (still signed in), sign out (the token is gone from `localStorage`), sign in again."
+      },
+      "4": {
+        "result": "pass",
+        "evidence": "sessions.test.ts: a web session is rejected after 30 days even when used daily; an app session stays valid past 30 days when used daily; passed in the test gate. Live: a web sign-in got expiresAt = createdAt + 30 days. Migration only adds nullable expiresAt.",
+        "criterion": "API tests: a web session is rejected after 30 days even if used every day; a phone session still slides as today. The migration adds what's needed without touching existing sessions."
+      },
+      "5": {
+        "result": "pass",
+        "evidence": "App loads after sign-in on every page opened; console has no errors, only the 'expo-file-system is not supported on web' warning.",
+        "criterion": "On the web, the app loads after sign-in, and the console has no errors from notifications."
+      },
+      "6": {
+        "result": "pass",
+        "evidence": "Task due 2026-12-31 saved (API dueDate) and shown after reload; reminder 2026-12-28 07:45 Daily until 2027-01-10 reached the API and showed '7:45 · Daily, until 10 Jan' after reload.",
+        "criterion": "On the web, set a task's due date, then a reminder's date, time and end date; they're saved and show after a reload."
+      },
+      "7": {
+        "result": "pass",
+        "evidence": "All Alert calls go through ui/alert. On web: status change (Cancel no-op, Doing persisted), checklist menu rename/delete with confirm, delete comment, delete task (Cancel kept, confirm removed), revoke invite, leave project (Cancel), add photos menu. Unit tests: dialogQueue (8) pass. Ingredient/product/cost/label/draft/photo deletes use the same helper, not each clicked.",
+        "criterion": "On the web, each of the dialogs listed in requirement 7 opens and does what it says, and Cancel does nothing. Unit tests cover the cross-platform dialog helper."
+      },
+      "8": {
+        "result": "manual",
+        "evidence": "Invite created: code FJZD-BTSA, link, Copy and Close shown; Copy calls navigator.clipboard.writeText with code and link. The pane denies clipboard write (NotAllowedError) and the app shows its copy-by-hand fallback, so the paste needs a person in a normal browser.",
+        "criterion": "On the web, create an invite; the code shows with a Copy button, and copying puts it on the clipboard."
+      },
+      "9": {
+        "result": "pass",
+        "evidence": "Reminder section shows 'This browser won't remind you…'; Take photo does nothing and no crash; Open Settings hidden on web, webDenied wording present (denied state not triggerable in pane). Minor: the URL-only /reminders/permission sheet keeps phone wording but the web flow never reaches it.",
+        "criterion": "On the web, the reminder and photo screens show browser wording, and no click crashes the app."
+      },
+      "10": {
+        "result": "pass",
+        "evidence": "Reminder created on web exists in the API (GET .../reminders); screen shows the 'this browser won't remind you' note.",
+        "criterion": "On the web, create a reminder. The API has it, and the screen shows the \"this browser won't alert\" note."
+      },
+      "11": {
+        "result": "pass",
+        "evidence": "Opening /tasks/new and /tasks/<id>/edit directly and saving returned to list and detail; Back works after fresh load of a detail URL; Home/Account tab hrefs are / and /account. History length >1 in these runs (brand-new tab with no history not tried).",
+        "criterion": "On the web, open a form by URL, save, and you're returned to its parent screen. Reload a detail screen; Back is there and works. The Home tab link has no stray query parameters."
+      },
+      "12": {
+        "result": "pass",
+        "evidence": "Signed out (localStorage cleared), opened the task detail URL, was sent to /sign-in, signed in and landed on that task's detail page (checked twice, by QA agent and main session).",
+        "criterion": "Signed out, open a task's detail URL, sign in, and you land on that task."
+      },
+      "13": {
+        "result": "pass",
+        "evidence": "Task list DOM has no nested button/link/role=button; console has no warnings (production build, so the DOM check is the evidence).",
+        "criterion": "The browser console shows no nested-button or hydration warning on the task list."
+      },
+      "14": {
+        "result": "pass",
+        "evidence": "Reloading /account, /projects/<id>/tasks, /tasks/new and task detail through the local server's rewrite loaded the app. At 1280x800 forms/lists centered ~560-600px, Account title at 16px margin, switches orange on/grey off, Doing pill aligned (thumb slightly overhangs the track).",
+        "criterion": "In the production build served locally with the same rewrite rule, reload a deep URL; the app loads. 15–16. Screenshots at desktop width (about 1280px) show centered forms, aligned titles, themed switches and aligned pills."
+      },
+      "15": {
+        "result": "pass",
+        "evidence": "375x812 emulation: viewport width=device-width, initial-scale=1, viewport-fit=cover; apple-mobile-web-app-capable yes, title earnm; theme-color; manifest.json (standalone, 2 icons) and apple-touch-icon served. After fix, Title/Description/date inputs compute 16px (first QA run saw 15px: fail, fixed as finding 10). Screen uses SafeAreaView; emulation has zero insets so the notch clearance needs a real iPhone.",
+        "criterion": "At iPhone size (375×812), the built page has `viewport-fit=cover`, the apple web-app meta tags and a manifest; text inputs use at least 16px; the layout uses safe-area insets. This is checked in the browser pane's mobile emulation, not on a real iPhone."
+      },
+      "16": {
+        "result": "manual",
+        "evidence": "CSP part passes: the served site sends the render.yaml CSP (connect-src local API + Cloudinary) and sign-in, tasks, reminders, invites and dialogs ran with no CSP violation. Blueprint validation can't be done offline (no Render CLI); file read: runtime static, staticPublishPath dist, /* -> /index.html rewrite, headers, sync:false for WEB_ORIGINS. Needs the Render Blueprint sync.",
+        "criterion": "`render.yaml` validates as a Blueprint. The built site served locally with its headers runs the app with no CSP violation in the console."
+      },
+      "17": {
+        "result": "pass",
+        "evidence": "Read-through of docs/deploy.md section 12: sync the Blueprint, copy the site URL, set WEB_ORIGINS on the API (no trailing slash; malformed value stops the API), redeploy, check. Not followed on Render itself.",
+        "criterion": "A reader can follow `docs/deploy.md` to create the site and set `WEB_ORIGINS`."
+      }
+    },
+    "checked": "a77f8f453255f7e581c71b7dc01f6c9703dc1f562d064ba57488fb004f4b91ca"
+  },
+  "pr": "https://github.com/LanHuong142002/earnm/pull/62"
+}

@@ -18,6 +18,8 @@ export type Config = {
   cloudinary: { cloudName: string; apiKey: string; apiSecret: string } | null;
   /** Optional Expo access token for push sending (only needed when Expo enhanced security is on). */
   expoAccessToken: string | null;
+  /** Browser origins allowed to call the API (exact match). Empty means no cross-origin access. */
+  webOrigins: string[];
 };
 
 const MIN_SECRET_LENGTH = 32;
@@ -83,6 +85,25 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const cloudinary =
     cloudName !== "" && apiKey !== "" && apiSecret !== "" ? { cloudName, apiKey, apiSecret } : null;
 
+  const webOrigins = (env["WEB_ORIGINS"] ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter((o) => o !== "");
+  for (const entry of webOrigins) {
+    let origin: string | null;
+    try {
+      const u = new URL(entry);
+      origin = u.protocol === "http:" || u.protocol === "https:" ? u.origin : null;
+    } catch {
+      origin = null;
+    }
+    if (origin !== entry) {
+      throw new ConfigError(
+        `WEB_ORIGINS entry "${entry}" must be an origin like https://app.example.com (http(s) scheme, no path or trailing slash).`,
+      );
+    }
+  }
+
   return {
     databaseUrl,
     trustProxy: Number(trustProxyRaw),
@@ -92,5 +113,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     inviteCodeKey,
     cloudinary,
     expoAccessToken: (env["EXPO_ACCESS_TOKEN"] ?? "") === "" ? null : (env["EXPO_ACCESS_TOKEN"] ?? null),
+    webOrigins,
   };
 }

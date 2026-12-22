@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma, useTestApp } from "../test/helpers.js";
-import { createSession, hashToken, resetSessionCleanup, resolveSession, revokeSession } from "./sessions.js";
+import { createSession, hashToken, resetSessionCleanup, resolveSession, revokeSession, WEB_SESSION_LIFETIME_MS } from "./sessions.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -119,5 +119,41 @@ describe("sessions", () => {
     await revokeSession(prisma, s?.id ?? "");
     await revokeSession(prisma, s?.id ?? "");
     expect(await resolveSession(prisma, token, clock.now())).toBeNull();
+  });
+});
+
+describe("web session absolute expiry", () => {
+  const { clock } = useTestApp();
+  beforeEach(() => resetSessionCleanup());
+
+  it("rejects a web session after 30 days even when used daily", async () => {
+    const userId = await makeUser();
+    const token = await createSession(
+      prisma, userId, clock.now(), new Date(clock.now().getTime() + WEB_SESSION_LIFETIME_MS),
+    );
+    for (let i = 0; i < 29; i++) {
+      clock.advanceMs(DAY);
+      expect(await resolveSession(prisma, token, clock.now())).not.toBeNull();
+    }
+    clock.advanceMs(DAY);
+    expect(await resolveSession(prisma, token, clock.now())).toBeNull();
+  });
+
+  it("keeps an app session valid past 30 days when used daily", async () => {
+    const userId = await makeUser();
+    const token = await createSession(prisma, userId, clock.now());
+    for (let i = 0; i < 31; i++) {
+      clock.advanceMs(DAY);
+      expect(await resolveSession(prisma, token, clock.now())).not.toBeNull();
+    }
+  });
+
+  it("cleanup deletes rows past expiresAt", async () => {
+    const userId = await makeUser();
+    await createSession(prisma, userId, clock.now(), new Date(clock.now().getTime() + DAY));
+    clock.advanceMs(2 * DAY);
+    resetSessionCleanup();
+    await createSession(prisma, userId, clock.now());
+    expect(await prisma.session.count()).toBe(1);
   });
 });

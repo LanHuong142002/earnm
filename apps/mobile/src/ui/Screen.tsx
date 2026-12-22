@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ComponentRef, type ReactNode, type RefObject } from "react";
 import {
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -11,6 +12,7 @@ import {
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/useTheme";
+import { contentWidthStyle } from "./contentWidth";
 import { scrollTargetY } from "./scrollIntoView";
 
 // In RN 0.88 `View` is a value, not a class: take the instance type from the component.
@@ -95,7 +97,7 @@ export function Screen({
           scrollEventThrottle={16}
           onLayout={onLayout}
         >
-          <View ref={contentRef} collapsable={false} style={contentStyle}>
+          <View ref={contentRef} collapsable={false} style={[contentWidthStyle(Platform.OS), contentStyle]}>
             <ScrollIntoViewContext.Provider value={scrollIntoView}>
               {children}
             </ScrollIntoViewContext.Provider>
@@ -103,11 +105,10 @@ export function Screen({
         </ScrollView>
         {footer ? (
           <View
-            style={{
-              paddingHorizontal: layout.screenPadding,
-              paddingBottom: spacing[1],
-              gap: spacing[0],
-            }}
+            style={[
+              contentWidthStyle(Platform.OS),
+              { paddingHorizontal: layout.screenPadding, paddingBottom: spacing[1], gap: spacing[0] },
+            ]}
           >
             {footer}
           </View>

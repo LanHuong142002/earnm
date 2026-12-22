@@ -20,3 +20,4 @@
 | 2026-11-26 | Ideas like/dislike, comment input, assignee picker | feature | Ideas get thumbs like/dislike with separate counts (API likeCount/dislikeCount), comments sit above a keyboard-safe input, and the assignee list scrolls into view with letter avatars. | https://github.com/LanHuong142002/earnm/pull/57 |
 | 2026-11-27 | #50 idea to drink draft | feature | An accepted idea can create one linked drink draft with its photos copied; drafts gain photos. | https://github.com/LanHuong142002/earnm/pull/59 |
 | 2026-12-22 | Ingredient price id fix | feature | The client accepts the API's integer price-history id, so saved ingredients show in the list and Products again | https://github.com/LanHuong142002/earnm/pull/60 |
+| 2026-12-22 | Web dùng được + an toàn (F2) | feature | earnm runs on the web and iPhone PWA as a Render static site, with CORS allowlist, security headers and 30-day web sessions. | https://github.com/LanHuong142002/earnm/pull/62 |

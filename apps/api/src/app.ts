@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
+import cors from "cors";
 import express, { type Express } from "express";
+import helmet from "helmet";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { createAuthRouter } from "./auth/routes.js";
 import { createInternalRouter } from "./internal/routes.js";
@@ -52,11 +54,31 @@ export interface AppDeps {
   pushSender?: PushSender | null;
   /** Told, after a commit, when the earliest new activity push comes due. Null or absent: nothing is scheduled. */
   activityScheduler?: ActivityScheduler | null;
+  /** Browser origins allowed to call the API (exact match). Empty or absent: no cross-origin access. */
+  webOrigins?: string[];
 }
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.set("trust proxy", deps.trustProxy ?? 0);
+  app.disable("x-powered-by");
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+      frameguard: { action: "deny" },
+    }),
+  );
+  const allowedOrigins = new Set(deps.webOrigins ?? []);
+  // Before every router so preflight (OPTIONS) is answered on any route. No cookies, so no credentials.
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        callback(null, origin !== undefined && allowedOrigins.has(origin) ? origin : false);
+      },
+      credentials: false,
+    }),
+  );
   app.use(express.json({ limit: "10kb" }));
 
   app.get("/health", (_req, res) => {

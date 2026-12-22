@@ -11,6 +11,7 @@ import { createDraftFromIdea } from "../../../../../../ideas/api";
 import { IdeaPhotoStrip } from "../../../../../../ideas/IdeaPhotoStrip";
 import { createDraftErrorKey, ideaDraftBlock, prefilledDraftForm } from "../../../../../../ideas/draftPrefill";
 import { ApiError } from "../../../../../../lib/api";
+import { goBack } from "../../../../../../navigation/goBack";
 import { newProjectId } from "../../../../../../projects/newProjectId";
 import { useDrafts } from "../../../../../../drafts/DraftsProvider";
 import { baseSize, DRAFT_NAME_MAX, DRAFT_NOTE_MAX } from "../../../../../../drafts/view";
@@ -138,8 +139,8 @@ function NewDraftFromIdea({ projectId, ideaId }: { projectId: string; ideaId: st
   const idea = ready ? (ideasFor(projectId).find((x) => x.id === ideaId) ?? null) : null;
   // The idea is gone (deleted meanwhile): nothing to make a draft from.
   useEffect(() => {
-    if (ready && idea === null) router.back();
-  }, [ready, idea, router]);
+    if (ready && idea === null) goBack(router, { pathname: "/projects/[id]/drafts", params: { id: projectId } });
+  }, [ready, idea, router, projectId]);
 
   if (!idea) return <Screen edges={[]}>{null}</Screen>;
   const form = prefilledDraftForm(idea);

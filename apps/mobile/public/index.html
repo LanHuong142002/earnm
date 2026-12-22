@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="earnm" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>%WEB_TITLE%</title>
+    <!-- No inline <script>: the site is served with a strict script-src 'self' CSP. -->
+    <style id="expo-reset">
+      html, body, #root { height: 100%; }
+      @supports (height: 100dvh) {
+        html, body, #root { height: 100dvh; }
+      }
+      body { overflow: hidden; }
+      #root { display: flex; flex: 1; }
+      input, textarea, select { font-size: max(16px, 1em) !important; }
+    </style>
+  </head>
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root"></div>
+  </body>
+</html>
