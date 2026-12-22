@@ -162,6 +162,8 @@ Lưu ý quan trọng:
 
 Người dùng có thể nhận nhắc nhở trong lịch điện thoại: xem [calendar-reminders.md](calendar-reminders.md).
 
+Bản web lưu dữ liệu offline trong IndexedDB và mỗi lúc chỉ chạy ở một tab: xem [web-offline.md](web-offline.md).
+
 ## 13. Khóa VAPID cho thông báo trên trình duyệt
 
 Thông báo trên trình duyệt cần ba biến môi trường trên `earnm-api`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` và `VAPID_SUBJECT`. Nếu chưa đặt cả ba, tính năng này tắt, mục **Thông báo trên trình duyệt** trong **Tài khoản** ghi "chưa có sẵn", và phần còn lại của app vẫn chạy bình thường.
