@@ -10,7 +10,14 @@ export interface LocalKv {
 export interface IdbStoreDeps {
   indexedDB: IDBFactory | undefined | null;
   localStorage: LocalKv | undefined | null;
+  /** Give up on an open that never answers (seen in some Safari versions) and use localStorage. */
+  openTimeoutMs?: number;
 }
+
+export type IdbStore = KeyValueStore & {
+  /** Stops every later call, so a tab that lost the active-tab lock writes nothing more before it reloads. */
+  freeze(): void;
+};
 
 const DB_NAME = "earnm";
 const DB_VERSION = 1;
@@ -67,15 +74,26 @@ function isClosedError(e: unknown): boolean {
  * Keys still held in localStorage (written by AsyncStorage before) move in lazily on first read.
  * If IndexedDB is missing or cannot open, every call uses localStorage as before.
  */
-export function createIdbStore(deps: IdbStoreDeps): KeyValueStore {
-  const { indexedDB: factory, localStorage: ls } = deps;
+export function createIdbStore(deps: IdbStoreDeps): IdbStore {
+  const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000 } = deps;
+  let frozen = false;
 
   let dbPromise: Promise<IDBDatabase | null> | null = null;
   function getDb(fresh = false): Promise<IDBDatabase | null> {
     if (!factory) return Promise.resolve(null);
     if (!dbPromise || fresh) {
-      dbPromise = openDb(factory).then(
+      const opening = openDb(factory);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<"timeout">((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), openTimeoutMs);
+      });
+      dbPromise = Promise.race([opening, timedOut]).then(
         (db) => {
+          clearTimeout(timer);
+          if (db === "timeout") {
+            void opening.then((late) => late.close(), () => undefined);
+            return null;
+          }
           db.onclose = () => {
             // The browser dropped the connection: open again on next use.
             dbPromise = null;
@@ -86,7 +104,10 @@ export function createIdbStore(deps: IdbStoreDeps): KeyValueStore {
           };
           return db;
         },
-        () => null,
+        () => {
+          clearTimeout(timer);
+          return null;
+        },
       );
     }
     return dbPromise;
@@ -108,12 +129,16 @@ export function createIdbStore(deps: IdbStoreDeps): KeyValueStore {
   // Calls run one after another, so writes apply in call order and a read sees earlier writes.
   let chain: Promise<unknown> = Promise.resolve();
   function enqueue<R>(job: () => Promise<R>): Promise<R> {
-    const next = chain.then(job, job);
+    const guarded = () => (frozen ? Promise.reject(new Error("store frozen: another tab is active")) : job());
+    const next = chain.then(guarded, guarded);
     chain = next.catch(() => undefined);
     return next;
   }
 
   return {
+    freeze() {
+      frozen = true;
+    },
     getJSON<T>(key: string) {
       return enqueue(async () => {
         // A localStorage copy is always the newest: every IndexedDB write removes it, so one that is still

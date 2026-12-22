@@ -6,6 +6,7 @@ import { useTheme } from "../theme/useTheme";
 import { Button } from "../ui/Button";
 import { Screen } from "../ui/Screen";
 import { contentWidthStyle } from "../ui/contentWidth";
+import { freezeWebStore } from "../sync/asyncStorageStore.web";
 import { createActiveTab, type ActiveTabState, type LockManagerLike } from "./activeTab";
 
 // Only one browser tab runs the app, so two tabs can't overwrite each other's saved data.
@@ -15,7 +16,12 @@ export function ActiveTabGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const locks = typeof navigator !== "undefined" ? (navigator.locks as unknown as LockManagerLike | undefined) : undefined;
-    const created = createActiveTab({ locks, reload: () => window.location.reload() });
+    const created = createActiveTab({ locks, reload: () => {
+        // Another tab took over: stop this tab's saving at once, so nothing it still has queued overwrites
+        // what the new tab loaded, then reload into the waiting screen.
+        freezeWebStore();
+        window.location.reload();
+      } });
     tab.current = created;
     created.start(setState);
     return () => created.stop();

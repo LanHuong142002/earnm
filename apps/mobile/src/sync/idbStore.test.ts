@@ -252,6 +252,29 @@ describe("createIdbStore", () => {
     }
   });
 
+  it("after freeze() no call reads or writes, including calls already queued", async () => {
+    const factory = new IDBFactory();
+    const { data, local } = fakeLocal();
+    const store = createIdbStore({ indexedDB: factory, localStorage: local });
+    await store.setJSON("sync.queue.v1", { changes: ["a"] });
+    const queued = store.setJSON("sync.queue.v1", { changes: [] });
+    store.freeze();
+    await expect(queued).rejects.toThrow(/frozen/);
+    await expect(store.remove("sync.queue.v1")).rejects.toThrow(/frozen/);
+    await expect(store.getJSON("sync.queue.v1")).rejects.toThrow(/frozen/);
+    expect(await rawGet(factory, "sync.queue.v1")).toBe(JSON.stringify({ changes: ["a"] }));
+    expect(data.size).toBe(0);
+  });
+
+  it("uses localStorage when open never answers", async () => {
+    const silent = { open: () => ({}) as IDBOpenDBRequest } as unknown as IDBFactory;
+    const { data, local } = fakeLocal({ "tasks.cache.v1": JSON.stringify([1]) });
+    const store = createIdbStore({ indexedDB: silent, localStorage: local, openTimeoutMs: 20 });
+    expect(await store.getJSON("tasks.cache.v1")).toEqual([1]);
+    await store.setJSON("ideas.cache.v1", [2]);
+    expect(data.get("ideas.cache.v1")).toBe(JSON.stringify([2]));
+  });
+
   it("never touches other localStorage keys, clear() or key()", async () => {
     const { data, local } = fakeLocal({ ...OTHER_KEYS, mine: "1" });
     const store = createIdbStore({ indexedDB: new IDBFactory(), localStorage: local });
