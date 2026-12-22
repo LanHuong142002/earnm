@@ -33,7 +33,7 @@ function isPriceEntry(v: unknown): boolean {
   return (
     isRecord(v) &&
     isPurchase(v) &&
-    typeof v.id === "string" &&
+    Number.isInteger(v.id) &&
     typeof v.recordedAt === "string" &&
     (v.author === null || (isRecord(v.author) && typeof v.author.id === "string" && typeof v.author.displayName === "string"))
   );

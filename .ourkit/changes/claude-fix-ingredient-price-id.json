@@ -1,0 +1,26 @@
+{
+  "flow": "bug-fix",
+  "tier": "feature",
+  "tierReason": "Fixes how the app reads ingredient price history from the API, a data path; user confirmed Feature",
+  "sensitiveAreas": [
+    "data"
+  ],
+  "notSensitiveReason": null,
+  "review": {
+    "findings": [
+      {
+        "id": 1,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/ingredients/store.test.ts: no test checks that a non-integer price id (\"1\" or 1.5) is still rejected; if isPriceEntry is loosened later nothing catches it. Add one expect(isIngredient(...)).toBe(false) case.",
+        "resolved": false
+      },
+      {
+        "id": 2,
+        "severity": "non-blocking",
+        "text": "Review packet diff is built against local main (ab68743), which is behind origin/main (5883c58), so it lists unrelated API files; the real change is 3 files in apps/mobile/src/ingredients. Update local main in the main checkout before relying on the packet.",
+        "resolved": false
+      }
+    ],
+    "reviewed": "dca7d02706d68064193dc936212839026ddeadb95d59c71b70c2ec5d14fe89d2"
+  }
+}
