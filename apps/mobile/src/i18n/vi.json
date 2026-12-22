@@ -368,7 +368,7 @@
       "waiting": "Chờ lưu",
       "editA11y": "Chạm để sửa lời nhắc",
       "notice": "Thông báo của earnm đang tắt, nên điện thoại này sẽ không báo. Người khác vẫn nhận bình thường.",
-      "webNotice": "Trình duyệt này không nhắc bạn. Lời nhắc sẽ đến app earnm trên điện thoại.",
+      "webNotice": "Bật thông báo trên trình duyệt ở Tài khoản, hoặc nhận lời nhắc trong app earnm trên điện thoại.",
       "openSettings": "Mở Cài đặt",
       "newTitle": "Lời nhắc mới",
       "editTitle": "Sửa lời nhắc",
@@ -410,7 +410,8 @@
         "continue": "Tiếp tục",
         "later": "Để sau"
       },
-      "calendarLink": "Nhận lời nhắc trong lịch điện thoại"
+      "calendarLink": "Nhận lời nhắc trong lịch điện thoại",
+      "webOn": "Trình duyệt này sẽ nhắc bạn"
     },
     "weekday": {
       "0": "CN",
@@ -1260,5 +1261,17 @@
     "newLinkMessage": "Link cũ sẽ ngừng hoạt động. Lịch đang dùng link cũ sẽ không nhận được lời nhắc cho đến khi bạn thêm link mới.",
     "offTitle": "Tắt nhắc nhở trong lịch?",
     "offMessage": "Link sẽ ngừng hoạt động. Lịch đang dùng link này sẽ không nhận được lời nhắc nữa."
+  },
+  "browserNotifications": {
+    "title": "Thông báo trên trình duyệt",
+    "explain": "Nhận lời nhắc công việc dưới dạng thông báo trên trình duyệt này, đúng giờ nhắc.",
+    "turnOn": "Bật",
+    "turnOff": "Tắt",
+    "on": "Đang bật trên trình duyệt này",
+    "needsHomeScreen": "Trên iPhone: bấm Chia sẻ → Thêm vào MH chính, rồi mở earnm từ màn hình chính và bật ở đây",
+    "unsupported": "Trình duyệt này không hỗ trợ thông báo.",
+    "serverOff": "Thông báo trên trình duyệt chưa khả dụng.",
+    "blocked": "Trình duyệt đang chặn thông báo. Cho phép trong cài đặt trang web rồi thử lại",
+    "failed": "Không thể thay đổi thông báo trên trình duyệt. Hãy thử lại."
   }
 }

@@ -1,19 +1,44 @@
 import type { PermissionState } from "./notificationLogic";
 import type { PlannedNotification } from "./scheduler";
+import { askBrowserPermission, currentWebPushState, isOptedOut, serverKey, subscribeAndRegister, unsubscribeAndForget } from "./webPush";
+import type { WebPushState } from "./webPushState";
 
-/** The web build never alerts: every function is a safe no-op (spec R5, R10). Reminders still sync through the API. */
+/**
+ * The web build has no local schedule: the server sends Web Push at the reminder time (spec R7-R10). The same five
+ * exports as the phone's module, so callers stay platform-free.
+ */
 
-/** Reported as denied so nothing asks for permission in a browser. */
+const toPermission = (state: WebPushState): PermissionState =>
+  state === "granted" ? "granted" : state === "default" ? "undetermined" : "denied";
+
 export async function permissionState(): Promise<PermissionState> {
-  return "denied";
+  return toPermission(currentWebPushState());
 }
 
 export async function requestPermission(): Promise<PermissionState> {
-  return "denied";
+  return toPermission(await askBrowserPermission());
 }
 
+/** Nothing is scheduled in a browser; the server pushes. */
 export async function applySchedule(_requests: PlannedNotification[]): Promise<void> {}
 
-export async function registerPushToken(_authToken: string): Promise<void> {}
+/** Refreshes this browser's subscription once permission is granted and the server has Web Push on. Never throws. */
+export async function registerPushToken(authToken: string): Promise<void> {
+  try {
+    if (currentWebPushState() !== "granted" || isOptedOut()) return;
+    const key = await serverKey();
+    if (key === null || key === "off") return;
+    await subscribeAndRegister(authToken, key);
+  } catch {
+    // No network or the browser refused: try again at the next start.
+  }
+}
 
-export async function clearNotificationsOnSignOut(_authToken: string | null): Promise<void> {}
+/** Sign-out: this browser's subscription leaves the person. Never throws. */
+export async function clearNotificationsOnSignOut(authToken: string | null): Promise<void> {
+  try {
+    await unsubscribeAndForget(authToken);
+  } catch {
+    // Best effort.
+  }
+}

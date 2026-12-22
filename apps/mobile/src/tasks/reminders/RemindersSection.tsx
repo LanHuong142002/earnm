@@ -16,6 +16,7 @@ import { reminderBanner, type PermissionState } from "./notificationLogic";
 import { onScheduleSignal } from "./scheduleSignal";
 import { reminderRowLines } from "./rowLines";
 import { usePeople } from "./usePeople";
+import { isSubscribed } from "./webPush";
 import { useReminderT } from "./useReminderT";
 import { useTaskReminders } from "./useTaskReminders";
 
@@ -30,14 +31,20 @@ export function RemindersSection({ projectId, task }: { projectId: string; task:
   const { reminders, loading } = useTaskReminders({ projectId, taskId: task.id, meId });
   const [now] = useState(() => new Date());
   const [permission, setPermission] = useState<PermissionState | null>(null);
+  const [browserOn, setBrowserOn] = useState(false);
 
   // Whether iOS lets this phone notify: read when the section shows, when the app returns (Settings may have changed it),
   // and after the explanation sheet.
   useEffect(() => {
     let alive = true;
     const read = () => void permissionState().then((p) => alive && setPermission(p)).catch(() => undefined);
+    const readBrowser = () => Platform.OS === "web" && void isSubscribed().then((on) => alive && setBrowserOn(on));
+    readBrowser();
     read();
-    const off = onScheduleSignal(read);
+    const off = onScheduleSignal(() => {
+      read();
+      readBrowser();
+    });
     const app = AppState.addEventListener("change", (s) => s === "active" && read());
     return () => {
       alive = false;
@@ -46,7 +53,7 @@ export function RemindersSection({ projectId, task }: { projectId: string; task:
     };
   }, []);
 
-  const banner = reminderBanner(Platform.OS, permission, reminders.length);
+  const banner = reminderBanner(Platform.OS, permission, reminders.length, browserOn);
   const full = reminders.length >= MAX_REMINDERS_PER_TASK;
   const done = task.status === "done";
   const open = (reminderId?: string) =>
@@ -99,6 +106,12 @@ export function RemindersSection({ projectId, task }: { projectId: string; task:
           >
             <Text style={[typography.label, { color: colors.accentStrong }]}>{t("tasks.reminders.calendarLink")}</Text>
           </PressableScale>
+        </View>
+      ) : null}
+
+      {banner === "browser-on" ? (
+        <View style={{ backgroundColor: colors.field, borderRadius: radius.field, padding: spacing[2] }}>
+          <Text style={[typography.label, { color: colors.textSecondary }]}>{t("tasks.reminders.webOn")}</Text>
         </View>
       ) : null}
 

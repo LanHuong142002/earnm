@@ -126,6 +126,17 @@ export const putPushToken = (token: string, pushTokenValue: string) =>
 export const deletePushToken = (token: string, pushTokenValue: string) =>
   request<void>("/me/push-token", { method: "DELETE", body: { token: pushTokenValue }, token });
 
+/** The server's Web Push public key (base64url); a 404 means Web Push is off on the server. */
+export const getWebPushKey = () => request<{ publicKey: string }>("/web-push/key");
+
+/** Saves this browser's push subscription (`subscription.toJSON()`) for the signed-in person. */
+export const putWebPushSubscription = (token: string, subscription: unknown) =>
+  request<void>("/me/web-push", { method: "PUT", body: subscription, token });
+
+/** Takes this browser's push subscription off the person (turn off, sign-out). */
+export const deleteWebPushSubscription = (token: string, endpoint: string) =>
+  request<void>("/me/web-push", { method: "DELETE", body: { endpoint }, token });
+
 export const getMe = (token: string) => request<User>("/me", { token });
 
 export const updateLanguage = (token: string, language: Language) =>
