@@ -25,6 +25,7 @@ describe("loadConfig", () => {
       inviteCodeKey: null,
       cloudinary: null,
       expoAccessToken: null,
+      webOrigins: [],
     });
   });
 
