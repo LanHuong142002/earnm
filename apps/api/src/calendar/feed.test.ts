@@ -60,8 +60,9 @@ describe("buildFeed", () => {
     await seedReminder(t, [u.id], { startDate: "2026-03-05", time: "09:00" });
     const [e] = events(await buildFeed(prisma, u.id, NOW, "https://app.example/"));
     expect(e!.getFirstPropertyValue("summary")).toBe("Mua bột");
-    expect(e!.getFirstPropertyValue("description")).toBe("Tiệm A");
-    expect(e!.getFirstPropertyValue("url")).toBe(`https://app.example/projects/${p}/tasks/${t}`);
+    const link = `https://app.example/projects/${p}/tasks/${t}`;
+    expect(e!.getFirstPropertyValue("description")).toBe(`Tiệm A\n${link}`);
+    expect(e!.getFirstPropertyValue("url")).toBe(link);
     expect(when(e!, "dtstart").toISOString()).toBe("2026-03-05T02:00:00.000Z");
     expect(when(e!, "dtend").toISOString()).toBe("2026-03-05T02:15:00.000Z");
     const alarm = e!.getFirstSubcomponent("valarm")!;
@@ -72,7 +73,10 @@ describe("buildFeed", () => {
   it("has no URL without a web origin", async () => {
     const { u, t } = await setup();
     await seedReminder(t, [u.id], { startDate: "2026-03-05" });
-    expect(await buildFeed(prisma, u.id, NOW)).not.toContain("URL:");
+    const text = await buildFeed(prisma, u.id, NOW);
+    expect(text).not.toContain("URL:");
+    const [e] = events(text);
+    expect(e!.getFirstPropertyValue("description")).toBe("Tiệm A");
   });
 
   it("keeps only the window from 7 days back to 90 days ahead", async () => {

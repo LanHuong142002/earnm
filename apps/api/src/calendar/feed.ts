@@ -67,7 +67,10 @@ export async function buildFeed(
         summary: r.task.title,
         description: r.task.project.name,
       };
-      if (origin) event.url = `${origin}/projects/${r.task.projectId}/tasks/${r.task.id}`;
+      if (origin) {
+        event.url = `${origin}/projects/${r.task.projectId}/tasks/${r.task.id}`;
+        event.description = `${r.task.project.name}\n${event.url}`;
+      }
       events.push(event);
     }
   }

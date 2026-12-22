@@ -7,25 +7,38 @@ import { AppError } from "../http/errors.js";
 import { buildFeed } from "./feed.js";
 
 const FILE_PATTERN = /^([A-Za-z0-9_-]{43,})\.ics$/;
-export const FEED_LIMIT_PER_MINUTE = 60;
+export const FAILED_LOOKUPS_PER_IP_PER_MINUTE = 60;
+export const FEEDS_SERVED_PER_FEED_PER_MINUTE = 30;
 const WINDOW_MS = 60_000;
 
-/** Fixed-window counter per normalized IP. In memory; stale buckets are dropped as they are met. */
-function createIpLimiter(now: () => Date, limit: number) {
+/**
+ * Fixed-window counter per key. In memory; stale buckets are swept once the map grows.
+ * `blocked` only reads; `hit` counts one event and returns false once over the limit.
+ */
+function createWindowCounter(now: () => Date, limit: number) {
   const buckets = new Map<string, { start: number; count: number }>();
-  return (ip: string): boolean => {
-    const t = now().getTime();
-    if (buckets.size > 1000) {
-      for (const [k, b] of buckets) if (t - b.start >= WINDOW_MS) buckets.delete(k);
-    }
-    const key = normalizeIp(ip);
+  const live = (key: string, t: number) => {
     const b = buckets.get(key);
-    if (!b || t - b.start >= WINDOW_MS) {
-      buckets.set(key, { start: t, count: 1 });
-      return true;
-    }
-    b.count += 1;
-    return b.count <= limit;
+    return b && t - b.start < WINDOW_MS ? b : undefined;
+  };
+  return {
+    blocked(key: string): boolean {
+      const b = live(key, now().getTime());
+      return b !== undefined && b.count >= limit;
+    },
+    hit(key: string): boolean {
+      const t = now().getTime();
+      if (buckets.size > 1000) {
+        for (const [k, b] of buckets) if (t - b.start >= WINDOW_MS) buckets.delete(k);
+      }
+      const b = live(key, t);
+      if (!b) {
+        buckets.set(key, { start: t, count: 1 });
+        return limit >= 1;
+      }
+      b.count += 1;
+      return b.count <= limit;
+    },
   };
 }
 
@@ -41,7 +54,8 @@ export function createCalendarRouter(deps: {
 }): Router {
   const { prisma } = deps;
   const router = Router();
-  const allow = createIpLimiter(deps.now, FEED_LIMIT_PER_MINUTE);
+  const failedByIp = createWindowCounter(deps.now, FAILED_LOOKUPS_PER_IP_PER_MINUTE);
+  const servedByFeed = createWindowCounter(deps.now, FEEDS_SERVED_PER_FEED_PER_MINUTE);
   const auth = requireAuth(deps);
 
   router.get("/me/calendar-feed", auth, async (_req, res, next) => {
@@ -80,7 +94,8 @@ export function createCalendarRouter(deps: {
 
   router.get("/calendar/:file", async (req, res, next) => {
     try {
-      if (!allow(req.ip ?? "unknown")) {
+      const ip = normalizeIp(req.ip ?? "unknown");
+      if (failedByIp.blocked(ip)) {
         throw new AppError(429, "rate_limited", "Too many requests.");
       }
       const match = FILE_PATTERN.exec(req.params["file"] ?? "");
@@ -88,8 +103,12 @@ export function createCalendarRouter(deps: {
         ? await prisma.calendarFeed.findUnique({ where: { tokenHash: hashToken(match[1] as string) } })
         : null;
       if (!feed) {
+        failedByIp.hit(ip);
         res.status(404).end();
         return;
+      }
+      if (!servedByFeed.hit(feed.userId)) {
+        throw new AppError(429, "rate_limited", "Too many requests.");
       }
       const body = await buildFeed(prisma, feed.userId, deps.now(), deps.webOrigin);
       res

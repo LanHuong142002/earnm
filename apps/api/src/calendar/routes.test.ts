@@ -101,16 +101,52 @@ describe("calendar feed routes", () => {
     }
   });
 
-  it("limits the public route to 60 a minute per IP, then recovers", async () => {
+  function freshApp() {
     const fresh = express();
     fresh.use(createCalendarRouter({ prisma, now: clock.now }));
     fresh.use(notFoundHandler);
     fresh.use(errorHandler);
+    return fresh;
+  }
+
+  it("limits failed lookups to 60 a minute per IP, then recovers", async () => {
+    const fresh = freshApp();
     const url = `/calendar/${"A".repeat(43)}.ics`;
     for (let i = 0; i < 60; i++) expect((await request(fresh).get(url)).status).toBe(404);
     expect((await request(fresh).get(url)).status).toBe(429);
     clock.advanceMs(61_000);
     expect((await request(fresh).get(url)).status).toBe(404);
+  });
+
+  it("blocks a valid token too once its IP has 60 failures", async () => {
+    const fresh = freshApp();
+    const u = await createSignedInUser(clock);
+    const path = await turnOn(u.token);
+    for (let i = 0; i < 60; i++) await request(fresh).get(`/calendar/${"B".repeat(43)}.ics`);
+    expect((await request(fresh).get(path)).status).toBe(429);
+  });
+
+  it("does not limit one IP serving many valid feeds", async () => {
+    const fresh = freshApp();
+    const paths: string[] = [];
+    for (let i = 0; i < 65; i++) {
+      const u = await createSignedInUser(clock);
+      paths.push(await turnOn(u.token));
+    }
+    for (const p of paths) expect((await request(fresh).get(p)).status).toBe(200);
+  }, 30_000);
+
+  it("limits one feed to 30 served a minute, then recovers", async () => {
+    const fresh = freshApp();
+    const a = await createSignedInUser(clock);
+    const b = await createSignedInUser(clock);
+    const pathA = await turnOn(a.token);
+    const pathB = await turnOn(b.token);
+    for (let i = 0; i < 30; i++) expect((await request(fresh).get(pathA)).status).toBe(200);
+    expect((await request(fresh).get(pathA)).status).toBe(429);
+    expect((await request(fresh).get(pathB)).status).toBe(200);
+    clock.advanceMs(61_000);
+    expect((await request(fresh).get(pathA)).status).toBe(200);
   });
 
   it("deleting the user removes the feed", async () => {
