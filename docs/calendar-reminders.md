@@ -41,3 +41,4 @@ Hoặc làm thủ công: vào **Cài đặt** → **Lịch** (iOS mới: **Cài 
 - **Google Calendar có thể không báo chuông** với lịch đăng ký nếu bạn chưa bật thông báo cho lịch đó. Hãy kiểm tra cài đặt như mục Android ở trên.
 - **Giữ link riêng tư.** Ai có link đều xem được các nhắc nhở của bạn. Link có thể bị ghi lại trong nhật ký của máy chủ hoặc proxy, và trong các dịch vụ lịch (như Google hay Apple) khi chúng tải lịch. Vì vậy đừng chia sẻ link. Nếu link bị lộ hoặc bạn nghi ngờ, vào **Tài khoản** và bấm **Tạo link mới** (Get a new link) hoặc **Tắt** (Turn off). Link cũ sẽ ngừng hoạt động ngay, và nếu tạo link mới thì bạn cần thêm link mới vào lịch.
 - **Muốn dừng nhận nhắc nhở qua lịch?** Vào **Tài khoản** và bấm **Tắt** (Turn off). Link cũ sẽ không còn hoạt động, và bạn nên xóa lịch đăng ký khỏi điện thoại hoặc máy tính.
+- **Muốn nhận nhắc nhở ngay trên trình duyệt?** Xem [Thông báo trên trình duyệt](web-notifications.md).
