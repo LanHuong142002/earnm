@@ -82,6 +82,7 @@ model User {
   activityReceived   ActivityRecipient[]
   typeMutes          NotificationTypeMute[]
   projectMutes       ProjectNotificationMute[]
+  calendarFeeds      CalendarFeed[]
 }
 
 model ProjectMember {
@@ -128,16 +129,24 @@ model Project {
 }
 
 model Session {
-  id         String   @id @default(uuid())
-  tokenHash  String   @unique
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
   userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
   lastUsedAt DateTime
   // Absolute expiry; set for web sessions only (null = sliding 90-day rule only).
   expiresAt  DateTime?
 
   @@index([userId])
+}
+
+/// One private calendar subscription link per person. Only the sha256 of the token is stored.
+model CalendarFeed {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
 }
 
 model Task {
