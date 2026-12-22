@@ -12,9 +12,6 @@ export interface IdbStoreDeps {
   localStorage: LocalKv | undefined | null;
   /** Give up on an open that never answers (seen in some Safari versions) and use localStorage. */
   openTimeoutMs?: number;
-  /** After a failed open in a browser that used IndexedDB before, try again once this long has passed. */
-  retryOpenMs?: number;
-  now?: () => number;
 }
 
 export type IdbStore = KeyValueStore & {
@@ -100,10 +97,11 @@ function isClosedError(e: unknown): boolean {
  * (a localStorage copy reads as newest) can later overwrite that data.
  */
 export function createIdbStore(deps: IdbStoreDeps): IdbStore {
-  const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000, retryOpenMs = 30_000, now = Date.now } = deps;
+  const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000 } = deps;
   let frozen = false;
 
-  let brokenAt: number | null = null;
+  // A failed open is not retried during the page load: callers have already taken the empty reads it gave as real,
+  // so a later successful open would let their writes overwrite the stored data. Reloading opens it again.
   const fallbackOrBroken = (): null | "broken" => {
     let used = false;
     try {
@@ -111,9 +109,7 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
     } catch {
       used = false;
     }
-    if (!used) return null;
-    brokenAt = now();
-    return "broken";
+    return used ? "broken" : null;
   };
 
   // The flag says IndexedDB may hold this browser's data. If localStorage refused it, try again after later writes.
@@ -131,9 +127,7 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
   let dbPromise: Promise<IDBDatabase | null | "broken"> | null = null;
   function getDb(fresh = false): Promise<IDBDatabase | null | "broken"> {
     if (!factory) return Promise.resolve(null);
-    const retryBroken = brokenAt !== null && now() - brokenAt >= retryOpenMs;
-    if (!dbPromise || fresh || retryBroken) {
-      brokenAt = null;
+    if (!dbPromise || fresh) {
       const opening = openDb(factory);
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timedOut = new Promise<"timeout">((resolve) => {

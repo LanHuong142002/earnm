@@ -317,10 +317,10 @@ describe("createIdbStore", () => {
     expect(data.has("drafts.cache.v1")).toBe(false);
   });
 
-  it("tries to open again later after a failed open in a browser that used IndexedDB before", async () => {
+  it("stays broken for the page load after a failed open, so empty reads are never followed by writes", async () => {
     const factory = new IDBFactory();
     const { local } = fakeLocal();
-    await createIdbStore({ indexedDB: factory, localStorage: local }).setJSON("tasks.cache.v1", [1]);
+    await createIdbStore({ indexedDB: factory, localStorage: local }).setJSON("sync.queue.v1", { changes: ["a"] });
     let opens = 0;
     const flaky = {
       open: (name: string, version?: number) => {
@@ -329,15 +329,13 @@ describe("createIdbStore", () => {
         return factory.open(name, version);
       },
     } as unknown as IDBFactory;
-    let clock = 0;
-    const store = createIdbStore({ indexedDB: flaky, localStorage: local, openTimeoutMs: 20, now: () => clock });
-    expect(await store.getJSON("tasks.cache.v1")).toBeNull();
-    clock = 10_000;
-    expect(await store.getJSON("tasks.cache.v1")).toBeNull();
+    const store = createIdbStore({ indexedDB: flaky, localStorage: local, openTimeoutMs: 20 });
+    expect(await store.getJSON("sync.queue.v1")).toBeNull();
+    await new Promise((r) => setTimeout(r, 40));
+    await expect(store.setJSON("sync.queue.v1", { changes: ["new"] })).rejects.toThrow();
     expect(opens).toBe(1);
-    clock = 31_000;
-    expect(await store.getJSON("tasks.cache.v1")).toEqual([1]);
-    expect(opens).toBe(2);
+    const later = createIdbStore({ indexedDB: factory, localStorage: local });
+    expect(await later.getJSON("sync.queue.v1")).toEqual({ changes: ["a"] });
   });
 
   it("sets the used flag on a later write when localStorage refused it at open", async () => {
