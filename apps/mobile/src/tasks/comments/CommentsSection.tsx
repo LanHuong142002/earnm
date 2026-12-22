@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActionSheetIOS, Alert, Platform, Text, View } from "react-native";
+import { ActionSheetIOS, Platform, Text, View } from "react-native";
+import { Alert } from "../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../auth/AuthProvider";

@@ -1,6 +1,7 @@
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { Alert } from "../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { formFromIngredient } from "../../../../../../ingredients/display";

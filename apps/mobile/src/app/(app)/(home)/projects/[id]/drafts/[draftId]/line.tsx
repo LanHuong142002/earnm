@@ -1,7 +1,8 @@
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { Alert } from "../../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useDrafts } from "../../../../../../../drafts/DraftsProvider";

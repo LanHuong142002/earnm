@@ -1,6 +1,6 @@
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { Alert } from "../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/AuthProvider";

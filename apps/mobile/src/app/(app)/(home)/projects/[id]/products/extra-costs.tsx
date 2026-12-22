@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
+import { Alert } from "../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { formatPriceText, moneyOf, parsePriceText } from "../../../../../../ingredients/display";

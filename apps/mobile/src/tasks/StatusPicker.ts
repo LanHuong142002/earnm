@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { ActionSheetIOS, Platform } from "react-native";
+import { Alert } from "../ui/alert";
 
 import { androidStatusChoices } from "./statusChoices";
 import { TASK_STATUSES, type TaskStatus } from "./types";

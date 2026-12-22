@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { ActionSheetIOS, Platform } from "react-native";
+import { Alert } from "../ui/alert";
 
 /** The ⋯ menu of a checklist: an action sheet on iOS, Alert buttons elsewhere (like the status picker). */
 export function showChecklistMenu(t: TFunction, name: string, onRename: () => void, onDelete: () => void): void {

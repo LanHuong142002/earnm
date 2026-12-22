@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { Alert } from "../../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { ColourSwatches } from "../../../../../../../tasks/ColourSwatches";

@@ -22,6 +22,7 @@ import { asyncStorageStore } from "../sync/asyncStorageStore";
 import { NotificationGlue } from "../tasks/reminders/NotificationGlue";
 import { TasksProvider } from "../tasks/TasksProvider";
 import { readAppearance, schemeOverride } from "../theme/appearance";
+import { DialogHost } from "../ui/DialogHost";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -88,6 +89,7 @@ export default function RootLayout() {
                   <ProductsProvider>
                     <DraftsProvider>
                       <RootNavigator />
+                      <DialogHost />
                     </DraftsProvider>
                   </ProductsProvider>
                 </IngredientsProvider>
