@@ -12,6 +12,9 @@ export interface IdbStoreDeps {
   localStorage: LocalKv | undefined | null;
   /** Give up on an open that never answers (seen in some Safari versions) and use localStorage. */
   openTimeoutMs?: number;
+  /** After a failed open in a browser that used IndexedDB before, try again once this long has passed. */
+  retryOpenMs?: number;
+  now?: () => number;
 }
 
 export type IdbStore = KeyValueStore & {
@@ -46,9 +49,16 @@ function openDb(factory: IDBFactory): Promise<IDBDatabase> {
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
     };
-    req.onsuccess = () => resolve(req.result);
+    let gaveUp = false;
+    req.onsuccess = () => {
+      if (gaveUp) req.result.close(); // answered after we stopped waiting: don't keep the connection
+      else resolve(req.result);
+    };
     req.onerror = () => reject(req.error ?? new Error("indexedDB open failed"));
-    req.onblocked = () => reject(new Error("indexedDB open blocked"));
+    req.onblocked = () => {
+      gaveUp = true;
+      reject(new Error("indexedDB open blocked"));
+    };
   });
 }
 
@@ -90,21 +100,40 @@ function isClosedError(e: unknown): boolean {
  * (a localStorage copy reads as newest) can later overwrite that data.
  */
 export function createIdbStore(deps: IdbStoreDeps): IdbStore {
-  const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000 } = deps;
+  const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000, retryOpenMs = 30_000, now = Date.now } = deps;
   let frozen = false;
 
+  let brokenAt: number | null = null;
   const fallbackOrBroken = (): null | "broken" => {
+    let used = false;
     try {
-      return ls?.getItem(IDB_USED_KEY) === "1" ? "broken" : null;
+      used = ls?.getItem(IDB_USED_KEY) === "1";
     } catch {
-      return null;
+      used = false;
+    }
+    if (!used) return null;
+    brokenAt = now();
+    return "broken";
+  };
+
+  // The flag says IndexedDB may hold this browser's data. If localStorage refused it, try again after later writes.
+  let flagged = false;
+  const markUsed = () => {
+    if (flagged || !ls) return;
+    try {
+      ls.setItem(IDB_USED_KEY, "1");
+      flagged = true;
+    } catch {
+      // localStorage full: retried after the next successful write.
     }
   };
 
   let dbPromise: Promise<IDBDatabase | null | "broken"> | null = null;
   function getDb(fresh = false): Promise<IDBDatabase | null | "broken"> {
     if (!factory) return Promise.resolve(null);
-    if (!dbPromise || fresh) {
+    const retryBroken = brokenAt !== null && now() - brokenAt >= retryOpenMs;
+    if (!dbPromise || fresh || retryBroken) {
+      brokenAt = null;
       const opening = openDb(factory);
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timedOut = new Promise<"timeout">((resolve) => {
@@ -117,11 +146,7 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
             void opening.then((late) => late.close(), () => undefined);
             return fallbackOrBroken();
           }
-          try {
-            ls?.setItem(IDB_USED_KEY, "1");
-          } catch {
-            // localStorage refused: the flag only guards a later failed open.
-          }
+          markUsed();
           db.onclose = () => {
             // The browser dropped the connection: open again on next use.
             dbPromise = null;
@@ -150,7 +175,9 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
     if (db === "broken") throw unavailable();
     if (!db) return { usable: false as const };
     try {
-      return { usable: true as const, value: await runTx(db, mode, fn) };
+      const value = await runTx(db, mode, fn);
+      if (mode === "readwrite") markUsed();
+      return { usable: true as const, value };
     } catch (e) {
       if (!isClosedError(e)) throw e;
       const again = await getDb(true);

@@ -124,6 +124,48 @@
         "severity": "non-blocking",
         "text": "idbStore.ts: new localStorage key earnm.idb.used isn't in the spec or docs; AC4 says localStorage holds only session, language and notification keys (fourth sensitive review). Listed in docs and QA notes.",
         "resolved": true
+      },
+      {
+        "id": 15,
+        "severity": "non-blocking",
+        "text": "idbStore.ts L116-118/L135-137: in a used-before browser one slow or failed open marks the store broken for the whole page load and is never retried (fifth review). Retry the open once 30 s have passed.",
+        "resolved": false
+      },
+      {
+        "id": 16,
+        "severity": "non-blocking",
+        "text": "idbStore.ts L120-124: if localStorage refuses the earnm.idb.used flag at open, a later failed open treats the browser as never-used and its localStorage copy could later overwrite the IndexedDB queue (fifth review). Retry setting the flag after each successful write.",
+        "resolved": false
+      },
+      {
+        "id": 17,
+        "severity": "non-blocking",
+        "text": "Sign-out while IndexedDB can't open: clearing caches and queue rejects and is skipped as best effort, so the previous user's data stays in IndexedDB; the owner checks on the queue, drafts and project cache keep another account from seeing or sending it (fifth review). Not acted on.",
+        "resolved": false
+      },
+      {
+        "id": 18,
+        "severity": "non-blocking",
+        "text": "queue.ts L292/L299/L310 (existing): after the server accepts a change the save that removes it is outside the try, so a rejected save makes flush() reject (unhandled with void flush()); the change is resent next load, which is safe (fifth review). Not acted on: phone sync code, pre-existing.",
+        "resolved": false
+      },
+      {
+        "id": 19,
+        "severity": "non-blocking",
+        "text": "Spec R3 says a value moves only when IndexedDB has nothing, but reads always prefer a localStorage copy (fifth review). R3 reworded to match.",
+        "resolved": false
+      },
+      {
+        "id": 20,
+        "severity": "non-blocking",
+        "text": "idbStore.ts L51: an open that answers after onblocked rejected leaves its connection open (fifth review). Close it.",
+        "resolved": false
+      },
+      {
+        "id": 21,
+        "severity": "non-blocking",
+        "text": "activeTab.ts takeover race raised again (fifth review): already accepted in decision 3.",
+        "resolved": false
       }
     ]
   }

@@ -317,6 +317,46 @@ describe("createIdbStore", () => {
     expect(data.has("drafts.cache.v1")).toBe(false);
   });
 
+  it("tries to open again later after a failed open in a browser that used IndexedDB before", async () => {
+    const factory = new IDBFactory();
+    const { local } = fakeLocal();
+    await createIdbStore({ indexedDB: factory, localStorage: local }).setJSON("tasks.cache.v1", [1]);
+    let opens = 0;
+    const flaky = {
+      open: (name: string, version?: number) => {
+        opens += 1;
+        if (opens === 1) return {} as IDBOpenDBRequest;
+        return factory.open(name, version);
+      },
+    } as unknown as IDBFactory;
+    let clock = 0;
+    const store = createIdbStore({ indexedDB: flaky, localStorage: local, openTimeoutMs: 20, now: () => clock });
+    expect(await store.getJSON("tasks.cache.v1")).toBeNull();
+    clock = 10_000;
+    expect(await store.getJSON("tasks.cache.v1")).toBeNull();
+    expect(opens).toBe(1);
+    clock = 31_000;
+    expect(await store.getJSON("tasks.cache.v1")).toEqual([1]);
+    expect(opens).toBe(2);
+  });
+
+  it("sets the used flag on a later write when localStorage refused it at open", async () => {
+    const factory = new IDBFactory();
+    const { data, local } = fakeLocal();
+    let refuse = true;
+    const setItem = local.setItem.getMockImplementation()!;
+    local.setItem.mockImplementation((k: string, v: string) => {
+      if (k === "earnm.idb.used" && refuse) throw new DOMException("full", "QuotaExceededError");
+      setItem(k, v);
+    });
+    const store = createIdbStore({ indexedDB: factory, localStorage: local });
+    await store.setJSON("tasks.cache.v1", [1]);
+    expect(data.has("earnm.idb.used")).toBe(false);
+    refuse = false;
+    await store.setJSON("tasks.cache.v1", [2]);
+    expect(data.get("earnm.idb.used")).toBe("1");
+  });
+
   it("never touches other localStorage keys, clear() or key()", async () => {
     const { data, local } = fakeLocal({ ...OTHER_KEYS, mine: "1" });
     const store = createIdbStore({ indexedDB: new IDBFactory(), localStorage: local });
