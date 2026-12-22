@@ -1,0 +1,26 @@
+{
+  "tier": "feature",
+  "tierReason": "Moves the web build's offline caches and outgoing sync queue from localStorage to IndexedDB and lets only one browser tab run the app at a time; changes how user data is stored and synced on the web.",
+  "sensitiveAreas": [
+    "data"
+  ],
+  "notSensitiveReason": null,
+  "mockup": {
+    "needed": false,
+    "reason": "One centered message with a button, reusing the app's Screen, theme and Button; QA checks it at 390 px and desktop width."
+  },
+  "mockupApproval": null,
+  "decisions": [
+    {
+      "id": 1,
+      "decision": "Web store: IndexedDB behind the existing KeyValueStore via asyncStorageStore.web.ts, lazy per-key migration from localStorage, localStorage fallback; written in-house with fake-indexeddb for tests instead of idb-keyval.",
+      "why": "One seam covers every cache and the queue with no importer changes, and migration/fallback aren't in idb-keyval anyway."
+    },
+    {
+      "id": 2,
+      "decision": "One active tab via the Web Locks API: other tabs show 'open in another tab' with 'Use here' (steal), the old tab reloads, a waiting tab takes over when the active one closes; no guard without navigator.locks.",
+      "why": "Makes two tabs unable to clobber the queue and caches without rewriting sync for cross-tab sharing."
+    }
+  ],
+  "planApproval": "e668a5f4a389657477190cf6b6a20a9f0354f166a51df9f84069a442b9728b62"
+}
