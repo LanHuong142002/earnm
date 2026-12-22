@@ -1,5 +1,6 @@
 import type { Language } from "../i18n";
 import type { Project as ApiProject } from "../projects/api";
+import { CLIENT_KIND } from "./client-kind";
 
 export type User = {
   id: string;
@@ -98,11 +99,11 @@ export async function request<T>(
 export const signUp = (email: string, password: string, displayName: string) =>
   request<AuthResult>("/auth/sign-up", {
     method: "POST",
-    body: { email, password, displayName },
+    body: { email, password, displayName, client: CLIENT_KIND },
   });
 
 export const signIn = (email: string, password: string) =>
-  request<AuthResult>("/auth/sign-in", { method: "POST", body: { email, password } });
+  request<AuthResult>("/auth/sign-in", { method: "POST", body: { email, password, client: CLIENT_KIND } });
 
 export const signOut = (token: string) =>
   request<void>("/auth/sign-out", { method: "POST", token });
