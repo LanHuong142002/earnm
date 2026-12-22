@@ -52,6 +52,16 @@ describe("dialogQueue", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it("buttons still work when the dialog is not cancelable", () => {
+    const onYes = vi.fn();
+    showDialog("Choose", undefined, [{ text: "No", style: "cancel" }, { text: "Yes", onPress: onYes }], {
+      cancelable: false,
+    });
+    pressButton(1);
+    expect(currentDialog()).toBeNull();
+    expect(onYes).toHaveBeenCalledOnce();
+  });
+
   it("no buttons gives a single OK", () => {
     showDialog("Oops");
     expect(currentDialog()?.buttons).toHaveLength(1);
