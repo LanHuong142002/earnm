@@ -134,6 +134,8 @@ model Session {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
   lastUsedAt DateTime
+  // Absolute expiry; set for web sessions only (null = sliding 90-day rule only).
+  expiresAt  DateTime?
 
   @@index([userId])
 }

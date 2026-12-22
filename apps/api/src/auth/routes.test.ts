@@ -345,4 +345,59 @@ describe("auth routes", () => {
       expectError(res, 401, "not_signed_in");
     });
   });
+  describe("client expiry", () => {
+    const DAY = 24 * 60 * MINUTE;
+
+    it("sign-in with client web sets expiresAt 30 days out and the session dies then", async () => {
+      const { app, clock } = fresh();
+      await signUp(app);
+      const start = clock.now().getTime();
+      const res = await request(app)
+        .post("/auth/sign-in")
+        .send({ email: "ana@example.com", password: PASSWORD, client: "web" });
+      expect(res.status).toBe(200);
+      const row = await prisma.session.findUnique({ where: { tokenHash: hashToken(res.body.token) } });
+      expect(row?.expiresAt?.getTime()).toBe(start + 30 * DAY);
+      for (let i = 0; i < 29; i++) {
+        clock.advanceMs(DAY);
+        const ok = await request(app).get("/me").set("Authorization", `Bearer ${res.body.token}`);
+        expect(ok.status).toBe(200);
+      }
+      clock.advanceMs(DAY);
+      const gone = await request(app).get("/me").set("Authorization", `Bearer ${res.body.token}`);
+      expect(gone.status).toBe(401);
+    });
+
+    it("sign-up with client web sets expiresAt", async () => {
+      const { app, clock } = fresh();
+      const res = await request(app).post("/auth/sign-up").send({
+        email: "w@example.com", password: PASSWORD, displayName: "W", client: "web",
+      });
+      expect(res.status).toBe(201);
+      const row = await prisma.session.findUnique({ where: { tokenHash: hashToken(res.body.token) } });
+      expect(row?.expiresAt?.getTime()).toBe(clock.now().getTime() + 30 * DAY);
+    });
+
+    it("sign-in without client or with app leaves expiresAt null", async () => {
+      const { app } = fresh();
+      await signUp(app);
+      const a = await signIn(app, "ana@example.com", PASSWORD);
+      const b = await request(app)
+        .post("/auth/sign-in")
+        .send({ email: "ana@example.com", password: PASSWORD, client: "app" });
+      for (const r of [a, b]) {
+        const row = await prisma.session.findUnique({ where: { tokenHash: hashToken(r.body.token) } });
+        expect(row?.expiresAt).toBeNull();
+      }
+    });
+
+    it("rejects an invalid client value with 400", async () => {
+      const { app } = fresh();
+      await signUp(app);
+      const res = await request(app)
+        .post("/auth/sign-in")
+        .send({ email: "ana@example.com", password: PASSWORD, client: "desktop" });
+      expectError(res, 400, "validation_failed");
+    });
+  });
 });
