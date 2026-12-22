@@ -733,7 +733,13 @@
     "unknownCreator": "một thành viên cũ",
     "revoke": "Thu hồi",
     "revokeConfirmTitle": "Thu hồi lời mời này?",
-    "revokeConfirmMessage": "Mã sẽ ngừng dùng được ngay."
+    "revokeConfirmMessage": "Mã sẽ ngừng dùng được ngay.",
+    "codeLabel": "Mã mời",
+    "linkLabel": "Liên kết mời",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "copyUnavailable": "Không sao chép được ở đây. Hãy chọn đoạn chữ ở trên và sao chép thủ công.",
+    "dismiss": "Đóng"
   },
   "join": {
     "entry": "Tham gia bằng mã",

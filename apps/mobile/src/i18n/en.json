@@ -736,7 +736,13 @@
     "unknownCreator": "a former member",
     "revoke": "Revoke",
     "revokeConfirmTitle": "Revoke this invite?",
-    "revokeConfirmMessage": "The code will stop working right away."
+    "revokeConfirmMessage": "The code will stop working right away.",
+    "codeLabel": "Invite code",
+    "linkLabel": "Invite link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyUnavailable": "Copying isn't available here. Select the text above and copy it by hand.",
+    "dismiss": "Close"
   },
   "join": {
     "entry": "Join with code",

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, ActivityIndicator, Alert, Share, Text, View } from "react-native";
+import { ActionSheetIOS, ActivityIndicator, Platform, Share, Text, View } from "react-native";
+import { Alert } from "../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../../../../auth/AuthProvider";
@@ -18,6 +19,7 @@ import {
 } from "../../../../../lib/api";
 import { initialOf } from "../../../../../members/avatarRow";
 import { memberErrorKey } from "../../../../../members/errors";
+import { copyText, inviteCopyText, type CopyResult } from "../../../../../members/inviteCopy";
 import { formatExpiry, inviteLink, membersBody, rowModel, viewerRole } from "../../../../../members/screenModel";
 import { useMembers } from "../../../../../members/useMembers";
 import { OfflineNote } from "../../../../../projects/OfflineNote";
@@ -48,6 +50,9 @@ export default function MembersScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const busyRef = useRef(false);
   const [leaving, setLeaving] = useState(false);
+  // Web only: the invite just created, shown on screen because a share sheet is missing in most desktop browsers.
+  const [created, setCreated] = useState<{ code: string; link: string } | null>(null);
+  const [copyState, setCopyState] = useState<CopyResult | null>(null);
 
   const userId = user?.id ?? null;
   const role = viewerRole(members, userId, project?.role ?? null);
@@ -114,15 +119,27 @@ export default function MembersScreen() {
   function invite() {
     void run("invite", async (token) => {
       const created = await createInvite(token, id);
+      const link = inviteLink(process.env.EXPO_PUBLIC_API_URL, created.code);
+      if (Platform.OS === "web") {
+        setCreated({ code: created.code, link });
+        setCopyState(null);
+        await loadInvites();
+        return;
+      }
       const message = t("invites.shareMessage", {
         inviter: profile?.displayName ?? user?.displayName ?? "",
         project: project?.name ?? "",
         code: created.code,
-        link: inviteLink(process.env.EXPO_PUBLIC_API_URL, created.code),
+        link,
       });
       await loadInvites();
       await Share.share({ message });
     });
+  }
+
+  async function copyInvite() {
+    if (!created) return;
+    setCopyState(await copyText(inviteCopyText(created.code, created.link), globalThis.navigator));
   }
 
   // A self-demote or removal can change the viewer's own role in the projects list.
@@ -258,6 +275,39 @@ export default function MembersScreen() {
             )}
           </PressableScale>
         </Enter>
+      ) : null}
+
+      {isOwner && created ? (
+        <Card>
+          <View style={{ gap: spacing[1] }}>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{t("invites.codeLabel")}</Text>
+            <Text selectable style={[typography.bodyStrong, { color: colors.text }]}>
+              {created.code}
+            </Text>
+            {created.link ? (
+              <>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{t("invites.linkLabel")}</Text>
+                <Text selectable style={[typography.body, { color: colors.text }]}>
+                  {created.link}
+                </Text>
+              </>
+            ) : null}
+            {copyState === "copied" ? (
+              <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: colors.textSecondary }]}>
+                {t("invites.copied")}
+              </Text>
+            ) : null}
+            {copyState === "unavailable" ? (
+              <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: colors.danger }]}>
+                {t("invites.copyUnavailable")}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: "row", gap: spacing[1] }}>
+              <Button label={t("invites.copy")} variant="secondary" onPress={() => void copyInvite()} />
+              <Button label={t("invites.dismiss")} variant="secondary" onPress={() => setCreated(null)} />
+            </View>
+          </View>
+        </Card>
       ) : null}
 
       <Enter index={1}>
