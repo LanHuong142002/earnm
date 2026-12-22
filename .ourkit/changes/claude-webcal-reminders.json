@@ -1,0 +1,16 @@
+{
+  "tier": "feature",
+  "tierReason": "New public calendar-feed endpoint authenticated by a secret per-user token (auth, public API) and a schema change to store it; user said do it without asking (2026-12-22).",
+  "sensitiveAreas": [
+    "auth",
+    "public-api",
+    "schema"
+  ],
+  "notSensitiveReason": null,
+  "mockup": {
+    "needed": false,
+    "reason": "Owner said build without asking (2026-12-22); one small Account section in the existing style."
+  },
+  "mockupApproval": null,
+  "planApproval": "1931ebc0229f6735561c7d20456131a52f879be530da67d2198d6cf0d7c6c6ec"
+}
