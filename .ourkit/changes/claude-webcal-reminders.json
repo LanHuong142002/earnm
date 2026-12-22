@@ -12,5 +12,101 @@
     "reason": "Owner said build without asking (2026-12-22); one small Account section in the existing style."
   },
   "mockupApproval": null,
-  "planApproval": "1931ebc0229f6735561c7d20456131a52f879be530da67d2198d6cf0d7c6c6ec"
+  "planApproval": "1931ebc0229f6735561c7d20456131a52f879be530da67d2198d6cf0d7c6c6ec",
+  "taskStatus": {
+    "1": {
+      "status": "done"
+    },
+    "2": {
+      "status": "done"
+    },
+    "3": {
+      "status": "done"
+    }
+  },
+  "review": {
+    "findings": [
+      {
+        "id": 1,
+        "severity": "non-blocking",
+        "text": "apps/api/src/calendar/routes.ts: the 60/min limit is per IP for every feed request; calendar servers (Google) fetch many people's feeds from few IPs, and with TRUST_PROXY unset all callers share Render's proxy IP, so legitimate refreshes could get 429. Count per-IP only failed lookups and limit valid feeds per link (sensitive review).",
+        "resolved": true
+      },
+      {
+        "id": 2,
+        "severity": "non-blocking",
+        "text": "docs: mention that the token in the feed URL can appear in proxy/access logs and calendar clients; New link / Turn off are the remedy (sensitive review).",
+        "resolved": true
+      },
+      {
+        "id": 3,
+        "severity": "non-blocking",
+        "text": "apps/api/src/calendar/feed.ts + ics.ts: requirement 5 puts the task link in DESCRIPTION, but it is only in a URL: property, which many phone calendars don't show; append it to DESCRIPTION too (reviewer).",
+        "resolved": true
+      },
+      {
+        "id": 4,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/account/CalendarFeedSection.tsx: with EXPO_PUBLIC_API_URL unset the link is relative and webcal:// is broken, silently; unlikely in a deployed build (reviewer). Not acted on: every build sets it (render.yaml).",
+        "resolved": true
+      },
+      {
+        "id": 5,
+        "severity": "non-blocking",
+        "text": "apps/api/src/calendar/feed.ts: expands every matching reminder before the 1000 cap on an unauthenticated route; bounded by the limiter at current scale (reviewer). Covered by the per-link limit in finding 1.",
+        "resolved": true
+      }
+    ],
+    "reviewed": "7193a992fdf35adac851690a97ee37b5d781bdf17e30d48f48b3d81454e21a46"
+  },
+  "qa": {
+    "results": {
+      "1": {
+        "result": "pass",
+        "evidence": "Against the local API: turn on returned a 43-char token; a second turn on / Get a new link gave a new one with the old link 404 and new 200; status returns {on, createdAt} only (401 without auth); turn off 204 then link 404 and on:false. CalendarFeed has only userId, tokenHash, createdAt. routes.test.ts covers hash-only storage (gate).",
+        "criterion": "API tests: turning the feed on returns a path with a token of at least 43 base64url characters and stores only a hash; a second \"turn on\" or \"new link\" invalidates the old token; turning off makes the old token 404; the status endpoint never returns the token."
+      },
+      "2": {
+        "result": "pass",
+        "evidence": "Temp project with qa-f2 as member: feed 200 text/calendar; charset=utf-8, no-store, VCALENDAR/VEVENT/VALARM; only the open task's reminder to qa-f2 appeared (done task and owner-only reminder excluded); after leaving the project no events; unknown/malformed tokens 404.",
+        "criterion": "API tests: the feed for a valid token returns 200 `text/calendar` with VCALENDAR/VEVENT/VALARM; an invalid token returns 404; a person sees only reminders they receive, not done tasks, and not projects they left."
+      },
+      "3": {
+        "result": "pass",
+        "evidence": "Script calling buildFeed/escapeText/foldLine with a fake source: once/daily/weekly/monthly match occurrencesBetween in America/New_York incl. DST and month-end clamp; cap keeps soonest 1000; window 7 days back to 90 ahead; escaping and 75-octet folding correct. Unit tests in apps/api/src/calendar pass in the gate.",
+        "criterion": "Unit tests: occurrences in the feed match `occurrences.ts` for once, daily, weekly and monthly rules across a timezone; text escaping and line folding follow RFC 5545; the event cap and window hold."
+      },
+      "4": {
+        "result": "pass",
+        "evidence": "Feeds fetched from the running API parsed by ical.js without errors: 18 events, 18 unique UIDs, 18 alarms at 0 offset, CRLF only.",
+        "criterion": "The produced feed passes an iCalendar parser check (e.g. parsed by a library such as `ical.js` or `node-ical` in a test) without errors."
+      },
+      "5": {
+        "result": "pass",
+        "evidence": "Web build at :8090 in en and vi, desktop and 375px: Turn on shows link, Apple (webcal://...), Google (calendar.google.com/calendar/r?cid=webcal%3A...), Copy ('Copied', window.open/clipboard stubbed), New link and Turn off confirm and work; reload shows 'On since 12/22/2026'.",
+        "criterion": "On the web build, Account → turn on → the link, Add to Apple Calendar, Add to Google Calendar, Copy, New link and Turn off work; reloading shows \"On since …\"."
+      },
+      "6": {
+        "result": "pass",
+        "evidence": "On task 'Mua hạt cà phê' the web note's 'Get them in your phone calendar' link opens /account with the section (page opens at top; at 375px the section needs a scroll).",
+        "criterion": "On the web, a task's reminders note links to the Account section."
+      },
+      "7": {
+        "result": "pass",
+        "evidence": "One-off reminder 30 Dec 14:37 Asia/Saigon → feed DTSTART:20261230T073700Z, DTEND +15 min, TRIGGER:PT0S, project name and task link; daily 8:15 at 01:15Z.",
+        "criterion": "Fetching the feed URL from the local API with a reminder set for a time returns an event at that UTC instant with a 0-minute alarm."
+      },
+      "8": {
+        "result": "manual",
+        "evidence": "No real phone/Google account here. Person check on the deployed site: iPhone Safari → Account → Turn on → Add to Apple Calendar, make a reminder a few hours ahead, keep earnm closed; expect an alert at the time. Google: Add to Google Calendar, enable sync/notifications on Android; Google may ignore alarms in subscribed calendars.",
+        "criterion": "Subscribing on a real iPhone / Google Calendar and receiving the alarm is checked by a person (Test Handoff)."
+      },
+      "9": {
+        "result": "pass",
+        "evidence": "docs/calendar-reminders.md labels and steps match the UI; QA notes on the iPhone manual path (needs 'Khác', newer iOS under Ứng dụng) and Google notifications were fixed in the doc.",
+        "criterion": "A reader can follow the new docs section to add the calendar."
+      }
+    },
+    "checked": "7193a992fdf35adac851690a97ee37b5d781bdf17e30d48f48b3d81454e21a46"
+  }
 }
