@@ -22,5 +22,16 @@
       "why": "Makes two tabs unable to clobber the queue and caches without rewriting sync for cross-tab sharing."
     }
   ],
-  "planApproval": "e668a5f4a389657477190cf6b6a20a9f0354f166a51df9f84069a442b9728b62"
+  "planApproval": "e668a5f4a389657477190cf6b6a20a9f0354f166a51df9f84069a442b9728b62",
+  "taskStatus": {
+    "1": {
+      "status": "done"
+    },
+    "2": {
+      "status": "done"
+    },
+    "3": {
+      "status": "done"
+    }
+  }
 }
