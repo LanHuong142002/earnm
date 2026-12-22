@@ -17,6 +17,29 @@ import {
 } from "./store";
 
 describe("ingredient cache", () => {
+  it("accepts an ingredient exactly as the API returns it (numeric price-history id)", () => {
+    const fromApi = {
+      id: "481a5cf0-1a70-473a-93ab-334c17d63a6b",
+      projectId: "2e493fb5-d6eb-4f45-9467-70f2ae0152e9",
+      name: "Hạt Arabica",
+      mode: "weight",
+      isDefault: false,
+      purchase: { quantity: 1000, unit: "kg", price: 350000 },
+      prices: [
+        {
+          id: 1,
+          quantity: 1000,
+          unit: "kg",
+          price: 350000,
+          author: { id: "9ae44dc7-5090-4274-84c7-55ac2cdcfae2", displayName: "Web Owner" },
+          recordedAt: "2026-12-22T03:22:23.260Z",
+        },
+      ],
+      createdAt: "2026-12-22T03:22:23.260Z",
+    };
+    expect(isIngredient(fromApi)).toBe(true);
+  });
+
   it("accepts a real ingredient and rejects a malformed one", () => {
     expect(isIngredient(ingredient({ id: "g1" }))).toBe(true);
     expect(isIngredient({ ...ingredient({ id: "g1" }), mode: "mass" })).toBe(false);

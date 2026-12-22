@@ -9,7 +9,7 @@ export type Purchase = { quantity: number; unit: IngredientUnit; price: number }
 export type IngredientAuthor = { id: string; displayName: string };
 
 /** One recorded purchase, newest first, at most 5 per ingredient. */
-export type PriceEntry = Purchase & { id: string; author: IngredientAuthor | null; recordedAt: string };
+export type PriceEntry = Purchase & { id: number; author: IngredientAuthor | null; recordedAt: string };
 
 /** An ingredient exactly as the API returns it (spec R9, R17). */
 export type Ingredient = {
