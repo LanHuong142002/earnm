@@ -32,6 +32,7 @@ export function subscribeDialogs(listener: () => void): () => void {
 /** Closes the current dialog, then runs the pressed button. */
 export function pressButton(index: number): void {
   const dialog = queue[0];
+  if (dialog?.options?.cancelable === false) return;
   if (!dialog) return;
   queue = queue.slice(1);
   emit();
@@ -41,6 +42,7 @@ export function pressButton(index: number): void {
 /** Backdrop or Escape: the cancel button if there is one, plus options.onDismiss. */
 export function cancelCurrent(): void {
   const dialog = queue[0];
+  if (dialog?.options?.cancelable === false) return;
   if (!dialog) return;
   queue = queue.slice(1);
   emit();
