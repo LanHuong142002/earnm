@@ -1,5 +1,17 @@
 /* earnm service worker: shows Web Push reminders. Plain JS, no imports, no inline scripts. */
 
+/** A url that resolves to this origin, as a path; anything else (`//host`, `/\host`, other schemes) is the home page. */
+function sameOriginPath(value) {
+  if (typeof value !== "string" || value.charAt(0) !== "/") return "/";
+  try {
+    var resolved = new URL(value, self.location.origin);
+    if (resolved.origin !== self.location.origin) return "/";
+    return resolved.pathname + resolved.search + resolved.hash;
+  } catch (e) {
+    return "/";
+  }
+}
+
 /** Reads the push payload `{ title, body, data, url }`; anything unreadable still shows a plain notification. */
 function readPush(event) {
   var payload = {};
@@ -9,7 +21,7 @@ function readPush(event) {
     payload = {};
   }
   var data = payload.data && typeof payload.data === "object" ? payload.data : {};
-  var url = typeof payload.url === "string" && payload.url.charAt(0) === "/" ? payload.url : "/";
+  var url = sameOriginPath(payload.url);
   return {
     title: typeof payload.title === "string" && payload.title !== "" ? payload.title : "earnm",
     options: {

@@ -177,5 +177,13 @@ describe("loadConfig", () => {
       expect(err.message).toContain(name);
       expect(err.message).not.toContain(value);
     });
+
+    it("rejects a private key that does not belong to the public key, naming VAPID_PRIVATE_KEY without values", () => {
+      const other = generateVAPIDKeys();
+      const err = failure({ ...base, ...vapid, VAPID_PRIVATE_KEY: other.privateKey });
+      expect(err.message).toContain("VAPID_PRIVATE_KEY");
+      expect(err.message).not.toContain(other.privateKey);
+      expect(err.message).not.toContain(keys.publicKey);
+    });
   });
 });

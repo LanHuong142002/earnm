@@ -55,6 +55,15 @@ describe("sw.js", () => {
     expect(sw.showNotification.mock.calls[1]?.[1]).toMatchObject({ tag: "/", data: { url: "/" } });
   });
 
+  it.each(["//evil.example", "//evil.example/x", "/\\evil.example", "/\\/evil.example", "/\t/evil.example", "https://evil.example/"])(
+    "uses the home page for the url %j, which leaves the origin",
+    (url) => {
+      const sw = load();
+      sw.handlers.push(push({ title: "A", url }));
+      expect(sw.showNotification.mock.calls[0]?.[1]).toMatchObject({ data: { url: "/" } });
+    },
+  );
+
   it("still shows something when the payload cannot be read", () => {
     const sw = load();
     sw.handlers.push({

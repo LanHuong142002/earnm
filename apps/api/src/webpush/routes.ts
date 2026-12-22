@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import { getAuth, requireAuth } from "../auth/require-auth.js";
 import { AppError } from "../http/errors.js";
+import { isAllowedPushEndpoint } from "../push/pushEndpoint.js";
 
 /** One person's browsers; registering past this drops the oldest. */
 export const MAX_WEB_PUSH_PER_USER = 10;
@@ -11,7 +12,10 @@ const base64Url = z.string().min(1).max(200).regex(/^[A-Za-z0-9_-]+$/);
 
 const subscriptionSchema = z
   .object({
-    endpoint: z.url({ protocol: /^https$/ }).max(1000),
+    endpoint: z
+      .url({ protocol: /^https$/ })
+      .max(1000)
+      .refine(isAllowedPushEndpoint, "Not a browser push service."),
     keys: z.object({ p256dh: base64Url, auth: base64Url }).strict(),
     expirationTime: z.number().nullable().optional(),
   })

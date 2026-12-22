@@ -1,3 +1,5 @@
+import { createECDH } from "node:crypto";
+
 export class ConfigError extends Error {
   constructor(message: string) {
     super(message);
@@ -46,6 +48,17 @@ function loadWebPush(env: Record<string, string | undefined>): Config["webPush"]
   const priv = decodeBase64Url(privateKey);
   if (!priv || priv.length !== 32) {
     throw new ConfigError("VAPID_PRIVATE_KEY must be a base64url P-256 private key (32 bytes).");
+  }
+  let derived: Buffer | null = null;
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(priv);
+    derived = ecdh.getPublicKey();
+  } catch {
+    derived = null;
+  }
+  if (!derived || !derived.equals(pub)) {
+    throw new ConfigError("VAPID_PRIVATE_KEY does not match VAPID_PUBLIC_KEY.");
   }
   if (!/^(mailto:|https:\/\/)\S+$/.test(subject)) {
     throw new ConfigError("VAPID_SUBJECT must start with mailto: or https://.");

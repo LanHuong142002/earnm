@@ -1,5 +1,6 @@
 import { sendNotification as webPushSend } from "web-push";
 import type { PrismaClient } from "../../generated/prisma/client.js";
+import { isAllowedPushEndpoint } from "./pushEndpoint.js";
 
 export interface WebPushItem {
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
@@ -51,6 +52,11 @@ export function createWebPushSender(vapid: Vapid, options: { sendNotification?: 
         while (next < items.length) {
           const i = next++;
           const it = items[i]!;
+          // Never call a host that is not a browser push service; report it gone so its row is deleted.
+          if (!isAllowedPushEndpoint(it.subscription.endpoint)) {
+            gone.push(it.subscription.endpoint);
+            continue;
+          }
           try {
             await sendFn(it.subscription, it.payload, {
               TTL: it.ttlSeconds,

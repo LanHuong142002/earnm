@@ -19,11 +19,11 @@ describe("createWebPushSender", () => {
   it("sends each item with the VAPID details, ttl and urgency", async () => {
     const send = vi.fn().mockResolvedValue({ statusCode: 201 });
     const sender = createWebPushSender(vapid, { sendNotification: send });
-    const result = await sender.send([item("https://push.example/1", { urgency: "high" }), item("https://push.example/2")]);
+    const result = await sender.send([item("https://fcm.googleapis.com/send/1", { urgency: "high" }), item("https://fcm.googleapis.com/send/2")]);
     expect(result).toEqual({ delivered: [true, true], gone: [] });
     expect(send).toHaveBeenCalledTimes(2);
     const [sub, payload, options] = send.mock.calls[0]!;
-    expect(sub).toEqual({ endpoint: "https://push.example/1", keys: { p256dh: "p", auth: "a" } });
+    expect(sub).toEqual({ endpoint: "https://fcm.googleapis.com/send/1", keys: { p256dh: "p", auth: "a" } });
     expect(payload).toBe('{"title":"t"}');
     expect(options).toMatchObject({ TTL: 3600, urgency: "high", vapidDetails: vapid });
     expect(send.mock.calls[1]![2]).toMatchObject({ urgency: "normal" });
@@ -33,20 +33,34 @@ describe("createWebPushSender", () => {
     const send = vi.fn(async (sub: { endpoint: string }) => {
       if (sub.endpoint.endsWith("/404")) throw Object.assign(new Error("x"), { statusCode: 404 });
       if (sub.endpoint.endsWith("/410")) throw Object.assign(new Error("x"), { statusCode: 410 });
-      if (sub.endpoint.endsWith("/500")) throw Object.assign(new Error("boom https://push.example/500"), { statusCode: 500 });
+      if (sub.endpoint.endsWith("/500")) throw Object.assign(new Error("boom https://fcm.googleapis.com/send/500"), { statusCode: 500 });
       return { statusCode: 201 };
     });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const sender = createWebPushSender(vapid, { sendNotification: send as never });
     const result = await sender.send(
-      ["ok", "404", "410", "500", "throw"].map((n) => item(`https://push.example/${n}`)),
+      ["ok", "404", "410", "500", "throw"].map((n) => item(`https://fcm.googleapis.com/send/${n}`)),
     );
     expect(result.delivered).toEqual([true, false, false, false, true]);
-    expect(result.gone).toEqual(["https://push.example/404", "https://push.example/410"]);
+    expect(result.gone).toEqual(["https://fcm.googleapis.com/send/404", "https://fcm.googleapis.com/send/410"]);
     const logged = JSON.stringify(log.mock.calls);
-    expect(logged).not.toContain("push.example");
+    expect(logged).not.toContain("fcm.googleapis.com");
     expect(logged).not.toContain("priv-secret-value");
     log.mockRestore();
+  });
+
+  it("does not send to a host that is not a push service and reports it gone", async () => {
+    const send = vi.fn().mockResolvedValue({ statusCode: 201 });
+    const sender = createWebPushSender(vapid, { sendNotification: send });
+    const result = await sender.send([
+      item("https://169.254.169.254/x"),
+      item("https://fcm.googleapis.com/send/1"),
+      item("https://localhost/x"),
+      item("https://fcm.googleapis.com:8443/x"),
+    ]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(result.delivered).toEqual([false, true, false, false]);
+    expect(result.gone).toEqual(["https://169.254.169.254/x", "https://localhost/x", "https://fcm.googleapis.com:8443/x"]);
   });
 
   it("limits how many sends run at once and keeps results by index", async () => {
@@ -60,7 +74,7 @@ describe("createWebPushSender", () => {
       return { statusCode: 201 };
     });
     const sender = createWebPushSender(vapid, { sendNotification: send as never });
-    const items = Array.from({ length: 30 }, (_, i) => item(`https://push.example/${i}`));
+    const items = Array.from({ length: 30 }, (_, i) => item(`https://fcm.googleapis.com/send/${i}`));
     const result = await sender.send(items);
     expect(result.delivered).toHaveLength(30);
     expect(result.delivered.every(Boolean)).toBe(true);

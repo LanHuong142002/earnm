@@ -7,7 +7,7 @@ import { createWebPushRouter } from "./routes.js";
 
 const PUBLIC_KEY = "B".repeat(87);
 const sub = (n: string | number, extra: object = {}) => ({
-  endpoint: `https://push.example.com/send/${n}`,
+  endpoint: `https://fcm.googleapis.com/send/${n}`,
   keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" },
   ...extra,
 });
@@ -95,7 +95,14 @@ describe("web push routes", () => {
   it.each([
     ["an http endpoint", sub(1, { endpoint: "http://push.example.com/x" })],
     ["a non-URL endpoint", sub(1, { endpoint: "nope" })],
-    ["a too-long endpoint", sub(1, { endpoint: `https://push.example.com/${"a".repeat(1000)}` })],
+    ["a private IP endpoint", sub(1, { endpoint: "https://10.0.0.5/x" })],
+    ["a metadata IP endpoint", sub(1, { endpoint: "https://169.254.169.254/latest" })],
+    ["localhost", sub(1, { endpoint: "https://localhost/x" })],
+    ["an IPv6 literal", sub(1, { endpoint: "https://[::1]/x" })],
+    ["a non-443 port", sub(1, { endpoint: "https://fcm.googleapis.com:8443/x" })],
+    ["userinfo", sub(1, { endpoint: "https://user:pw@fcm.googleapis.com/x" })],
+    ["an unknown host", sub(1, { endpoint: "https://push.example.com/x" })],
+    ["a too-long endpoint", sub(1, { endpoint: `https://fcm.googleapis.com/${"a".repeat(1000)}` })],
     ["missing keys", { endpoint: sub(1).endpoint }],
     ["a missing auth", { endpoint: sub(1).endpoint, keys: { p256dh: "abc" } }],
     ["non-base64url keys", sub(1, { keys: { p256dh: "a b!", auth: "abc" } })],
