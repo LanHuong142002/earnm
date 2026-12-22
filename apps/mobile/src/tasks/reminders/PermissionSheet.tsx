@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { goBack } from "../../navigation/goBack";
@@ -21,6 +21,7 @@ export function PermissionSheet() {
   const { id, taskId } = useLocalSearchParams<{ id: string; taskId: string }>();
   const { colors, typography, spacing, radius, iconSize } = useTheme();
   const [busy, setBusy] = useState(false);
+  const web = Platform.OS === "web";
 
   async function proceed() {
     setBusy(true);
@@ -53,9 +54,9 @@ export function PermissionSheet() {
           <Ionicons name="notifications-outline" size={iconSize.xl} color={colors.accent} />
         </View>
         <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text, textAlign: "center" }]}>
-          {t("tasks.reminders.permission.title")}
+          {t(web ? "tasks.reminders.permission.webTitle" : "tasks.reminders.permission.title")}
         </Text>
-        <Text style={[typography.body, { color: colors.textSecondary, textAlign: "center" }]}>{t("tasks.reminders.permission.body")}</Text>
+        <Text style={[typography.body, { color: colors.textSecondary, textAlign: "center" }]}>{t(web ? "tasks.reminders.permission.webBody" : "tasks.reminders.permission.body")}</Text>
       </View>
       <View style={{ gap: spacing[0] }}>
         <Button label={t("tasks.reminders.permission.continue")} loading={busy} onPress={() => void proceed()} />

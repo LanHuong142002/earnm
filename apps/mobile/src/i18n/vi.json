@@ -412,6 +412,8 @@
       "permission": {
         "title": "Cho phép earnm gửi thông báo?",
         "body": "Để điện thoại báo bạn lúc tới giờ nhắc, kể cả khi không mở app. Bạn có thể tắt lại trong Cài đặt.",
+        "webTitle": "Cho earnm gửi thông báo trên trình duyệt này?",
+        "webBody": "Để trình duyệt báo khi tới giờ nhắc, kể cả khi đã đóng tab earnm. Có thể tắt trong Tài khoản → Thông báo trên trình duyệt.",
         "continue": "Tiếp tục",
         "later": "Để sau"
       },

@@ -415,6 +415,8 @@
       "permission": {
         "title": "Let earnm send notifications?",
         "body": "So the phone can alert you when a reminder is due, even when the app is closed. You can turn this off in Settings.",
+        "webTitle": "Let earnm send notifications in this browser?",
+        "webBody": "So the browser can alert you when a reminder is due, even after you close the earnm tab. You can turn this off in Account → Browser notifications.",
         "continue": "Continue",
         "later": "Not now"
       },

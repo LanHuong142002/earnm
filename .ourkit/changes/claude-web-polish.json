@@ -1,0 +1,11 @@
+{
+  "tier": "patch",
+  "tierReason": "Web-only UI polish: the reminder permission sheet's wording on the web (and subscribing this browser right after permission is granted, through the existing endpoint), and the Switch thumb overhanging its track on react-native-web.",
+  "sensitiveAreas": [],
+  "notSensitiveReason": "Client UI only; calls the existing PUT /me/web-push unchanged; no auth, data model, schema or money.",
+  "review": {
+    "findings": [],
+    "reviewed": "e4bedc0e26cc208d15445b8152261788f7a5e41313db50b55f5cb7edc0365a3d"
+  },
+  "pr": "https://github.com/LanHuong142002/earnm/pull/66"
+}
