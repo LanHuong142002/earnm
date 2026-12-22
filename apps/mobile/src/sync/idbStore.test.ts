@@ -263,7 +263,7 @@ describe("createIdbStore", () => {
     await expect(store.remove("sync.queue.v1")).rejects.toThrow(/frozen/);
     await expect(store.getJSON("sync.queue.v1")).rejects.toThrow(/frozen/);
     expect(await rawGet(factory, "sync.queue.v1")).toBe(JSON.stringify({ changes: ["a"] }));
-    expect(data.size).toBe(0);
+    expect(data.has("sync.queue.v1")).toBe(false);
   });
 
   it("uses localStorage when open never answers", async () => {
@@ -273,6 +273,33 @@ describe("createIdbStore", () => {
     expect(await store.getJSON("tasks.cache.v1")).toEqual([1]);
     await store.setJSON("ideas.cache.v1", [2]);
     expect(data.get("ideas.cache.v1")).toBe(JSON.stringify([2]));
+  });
+
+  it("when IndexedDB was used before but now won't open, reads nothing and drops writes without touching localStorage", async () => {
+    const factory = new IDBFactory();
+    const { data, local } = fakeLocal();
+    const first = createIdbStore({ indexedDB: factory, localStorage: local });
+    await first.setJSON("sync.queue.v1", { changes: ["a", "b"] });
+    const silent = { open: () => ({}) as IDBOpenDBRequest } as unknown as IDBFactory;
+    const slow = createIdbStore({ indexedDB: silent, localStorage: local, openTimeoutMs: 20 });
+    expect(await slow.getJSON("sync.queue.v1")).toBeNull();
+    await slow.setJSON("sync.queue.v1", { changes: ["c"] });
+    await slow.remove("sync.queue.v1");
+    expect(data.has("sync.queue.v1")).toBe(false);
+    const later = createIdbStore({ indexedDB: factory, localStorage: local });
+    expect(await later.getJSON("sync.queue.v1")).toEqual({ changes: ["a", "b"] });
+  });
+
+  it("when IndexedDB was used before and open errors, does the same", async () => {
+    const factory = new IDBFactory();
+    const { data, local } = fakeLocal();
+    await createIdbStore({ indexedDB: factory, localStorage: local }).setJSON("tasks.cache.v1", [1]);
+    const broken = { open: () => { throw new Error("nope"); } } as unknown as IDBFactory;
+    const store = createIdbStore({ indexedDB: broken, localStorage: local });
+    expect(await store.getJSON("tasks.cache.v1")).toBeNull();
+    await store.setJSON("tasks.cache.v1", []);
+    expect(data.has("tasks.cache.v1")).toBe(false);
+    expect(await createIdbStore({ indexedDB: factory, localStorage: local }).getJSON("tasks.cache.v1")).toEqual([1]);
   });
 
   it("never touches other localStorage keys, clear() or key()", async () => {

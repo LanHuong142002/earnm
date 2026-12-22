@@ -20,6 +20,8 @@ export type IdbStore = KeyValueStore & {
 };
 
 const DB_NAME = "earnm";
+/** Set in localStorage after the first successful open: from then on IndexedDB may hold data we must not shadow. */
+export const IDB_USED_KEY = "earnm.idb.used";
 const DB_VERSION = 1;
 const STORE = "kv";
 
@@ -65,6 +67,16 @@ function runTx<R>(
   });
 }
 
+/** IndexedDB holds this browser's data but can't be reached now. */
+class StoreUnavailableError extends Error {
+  name = "StoreUnavailableError";
+}
+
+/** This tab lost the active-tab lock and is reloading. */
+class StoreFrozenError extends Error {
+  name = "StoreFrozenError";
+}
+
 function isClosedError(e: unknown): boolean {
   return typeof e === "object" && e !== null && (e as { name?: string }).name === "InvalidStateError";
 }
@@ -72,14 +84,25 @@ function isClosedError(e: unknown): boolean {
 /**
  * Key-value store on IndexedDB (database `earnm`, object store `kv`, JSON strings as values).
  * Keys still held in localStorage (written by AsyncStorage before) move in lazily on first read.
- * If IndexedDB is missing or cannot open, every call uses localStorage as before.
+ * If IndexedDB is missing or cannot open in a browser that never used it, every call uses localStorage as before.
+ * If it was used before (IDB_USED_KEY), its data may still be there: then reads give nothing and writes are dropped
+ * for this page load, so the app runs from the server and nothing saved now (a localStorage copy reads as newest)
+ * can later overwrite that data.
  */
 export function createIdbStore(deps: IdbStoreDeps): IdbStore {
   const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000 } = deps;
   let frozen = false;
 
-  let dbPromise: Promise<IDBDatabase | null> | null = null;
-  function getDb(fresh = false): Promise<IDBDatabase | null> {
+  const fallbackOrBroken = (): null | "broken" => {
+    try {
+      return ls?.getItem(IDB_USED_KEY) === "1" ? "broken" : null;
+    } catch {
+      return null;
+    }
+  };
+
+  let dbPromise: Promise<IDBDatabase | null | "broken"> | null = null;
+  function getDb(fresh = false): Promise<IDBDatabase | null | "broken"> {
     if (!factory) return Promise.resolve(null);
     if (!dbPromise || fresh) {
       const opening = openDb(factory);
@@ -92,7 +115,12 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
           clearTimeout(timer);
           if (db === "timeout") {
             void opening.then((late) => late.close(), () => undefined);
-            return null;
+            return fallbackOrBroken();
+          }
+          try {
+            ls?.setItem(IDB_USED_KEY, "1");
+          } catch {
+            // localStorage refused: the flag only guards a later failed open.
           }
           db.onclose = () => {
             // The browser dropped the connection: open again on next use.
@@ -106,21 +134,28 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
         },
         () => {
           clearTimeout(timer);
-          return null;
+          return fallbackOrBroken();
         },
       );
     }
     return dbPromise;
   }
 
+  const unavailable = () => new StoreUnavailableError("IndexedDB holds this browser's data but can't be opened now");
+  const frozenError = () => new StoreFrozenError("store frozen: another tab is active");
+
   async function tx<R>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<R>) {
     const db = await getDb();
+    if (frozen) throw frozenError(); // a job already running when this tab lost the lock writes nothing
+    if (db === "broken") throw unavailable();
     if (!db) return { usable: false as const };
     try {
       return { usable: true as const, value: await runTx(db, mode, fn) };
     } catch (e) {
       if (!isClosedError(e)) throw e;
       const again = await getDb(true);
+      if (frozen) throw frozenError();
+      if (again === "broken") throw unavailable();
       if (!again) return { usable: false as const };
       return { usable: true as const, value: await runTx(again, mode, fn) };
     }
@@ -129,7 +164,7 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
   // Calls run one after another, so writes apply in call order and a read sees earlier writes.
   let chain: Promise<unknown> = Promise.resolve();
   function enqueue<R>(job: () => Promise<R>): Promise<R> {
-    const guarded = () => (frozen ? Promise.reject(new Error("store frozen: another tab is active")) : job());
+    const guarded = () => (frozen ? Promise.reject(frozenError()) : job());
     const next = chain.then(guarded, guarded);
     chain = next.catch(() => undefined);
     return next;
@@ -148,12 +183,19 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
           try {
             const moved = await tx("readwrite", (s) => s.put(legacy, key));
             if (moved.usable) ls?.removeItem(key);
-          } catch {
-            // IndexedDB write failed: keep the localStorage copy.
+          } catch (e) {
+            if (e instanceof StoreFrozenError) throw e;
+            // IndexedDB write failed or can't be reached: keep the localStorage copy.
           }
           return parse<T>(legacy);
         }
-        const got = await tx<unknown>("readonly", (s) => s.get(key));
+        let got: Awaited<ReturnType<typeof tx<unknown>>>;
+        try {
+          got = await tx<unknown>("readonly", (s) => s.get(key));
+        } catch (e) {
+          if (e instanceof StoreUnavailableError) return null;
+          throw e;
+        }
         if (!got.usable) return null;
         return typeof got.value === "string" ? parse<T>(got.value) : null;
       });
@@ -166,7 +208,10 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
           res = await tx("readwrite", (s) => s.put(raw, key));
         } catch (e) {
           // IndexedDB refused the write (e.g. full): keep it in localStorage, which reads as the newest copy.
-          if (!ls) throw e;
+          // Not when IndexedDB can't be reached (that copy would shadow data we couldn't read: drop the write) or
+          // the tab is frozen.
+          if (e instanceof StoreUnavailableError) return;
+          if (!ls || e instanceof StoreFrozenError) throw e;
           try {
             ls.setItem(key, raw);
           } catch {
@@ -183,7 +228,13 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
     },
     remove(key) {
       return enqueue(async () => {
-        const res = await tx("readwrite", (s) => s.delete(key));
+        let res: Awaited<ReturnType<typeof tx>>;
+        try {
+          res = await tx("readwrite", (s) => s.delete(key));
+        } catch (e) {
+          if (e instanceof StoreUnavailableError) return; // can't reach IndexedDB: dropped for this page load
+          throw e;
+        }
         if (!res.usable) {
           ls?.removeItem(key);
           return;
