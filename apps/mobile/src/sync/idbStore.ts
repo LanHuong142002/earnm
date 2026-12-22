@@ -85,9 +85,9 @@ function isClosedError(e: unknown): boolean {
  * Key-value store on IndexedDB (database `earnm`, object store `kv`, JSON strings as values).
  * Keys still held in localStorage (written by AsyncStorage before) move in lazily on first read.
  * If IndexedDB is missing or cannot open in a browser that never used it, every call uses localStorage as before.
- * If it was used before (IDB_USED_KEY), its data may still be there: then reads give nothing and writes are dropped
- * for this page load, so the app runs from the server and nothing saved now (a localStorage copy reads as newest)
- * can later overwrite that data.
+ * If it was used before (IDB_USED_KEY), its data may still be there: then reads give nothing and writes reject for
+ * this page load, so the app runs from the server, callers report unsaved changes, and nothing written elsewhere
+ * (a localStorage copy reads as newest) can later overwrite that data.
  */
 export function createIdbStore(deps: IdbStoreDeps): IdbStore {
   const { indexedDB: factory, localStorage: ls, openTimeoutMs = 5000 } = deps;
@@ -176,8 +176,12 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
     },
     getJSON<T>(key: string) {
       return enqueue(async () => {
-        // A localStorage copy is always the newest: every IndexedDB write removes it, so one that is still
-        // there was written by AsyncStorage before, or while IndexedDB was unavailable. Move it in.
+        const db = await getDb();
+        if (frozen) throw frozenError();
+        // IndexedDB holds this browser's data but can't be reached: read nothing and touch nothing (writes reject).
+        if (db === "broken") return null;
+        // A localStorage copy is the newest: every IndexedDB write removes it, so one that is still there was
+        // written by AsyncStorage before, or while this browser had no usable IndexedDB. Move it in.
         const legacy = ls?.getItem(key) ?? null;
         if (legacy !== null) {
           try {
@@ -185,7 +189,7 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
             if (moved.usable) ls?.removeItem(key);
           } catch (e) {
             if (e instanceof StoreFrozenError) throw e;
-            // IndexedDB write failed or can't be reached: keep the localStorage copy.
+            // IndexedDB write failed: keep the localStorage copy.
           }
           return parse<T>(legacy);
         }
@@ -203,24 +207,11 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
     setJSON(key, value) {
       return enqueue(async () => {
         const raw = JSON.stringify(value);
-        let res: Awaited<ReturnType<typeof tx>>;
-        try {
-          res = await tx("readwrite", (s) => s.put(raw, key));
-        } catch (e) {
-          // IndexedDB refused the write (e.g. full): keep it in localStorage, which reads as the newest copy.
-          // Not when IndexedDB can't be reached (that copy would shadow data we couldn't read: drop the write) or
-          // the tab is frozen.
-          if (e instanceof StoreUnavailableError) return;
-          if (!ls || e instanceof StoreFrozenError) throw e;
-          try {
-            ls.setItem(key, raw);
-          } catch {
-            throw e;
-          }
-          return;
-        }
+        // Rejects when IndexedDB refuses the write (full, can't be reached, frozen tab): the caller keeps its own copy
+        // and reports it (the sync queue rolls the change back). Never written elsewhere, which would shadow it.
+        const res = await tx("readwrite", (s) => s.put(raw, key));
         if (!res.usable) {
-          ls?.setItem(key, raw);
+          ls?.setItem(key, raw); // this browser has no usable IndexedDB: localStorage as before
           return;
         }
         ls?.removeItem(key);
@@ -228,17 +219,7 @@ export function createIdbStore(deps: IdbStoreDeps): IdbStore {
     },
     remove(key) {
       return enqueue(async () => {
-        let res: Awaited<ReturnType<typeof tx>>;
-        try {
-          res = await tx("readwrite", (s) => s.delete(key));
-        } catch (e) {
-          if (e instanceof StoreUnavailableError) return; // can't reach IndexedDB: dropped for this page load
-          throw e;
-        }
-        if (!res.usable) {
-          ls?.removeItem(key);
-          return;
-        }
+        await tx("readwrite", (s) => s.delete(key)); // rejects like setJSON
         ls?.removeItem(key);
       });
     },

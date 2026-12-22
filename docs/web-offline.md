@@ -5,9 +5,9 @@ Bản web của earnm vẫn dùng được khi mất mạng, giống app trên �
 ## Dữ liệu nằm ở đâu
 
 - **Danh sách và thay đổi chưa gửi** (dự án, công việc, ý tưởng, nguyên liệu, sản phẩm, bản nháp, bình luận, ảnh, nhắc nhở, thông báo đã đọc, hồ sơ, giao diện, cùng hàng đợi thay đổi chưa gửi lên server): lưu trong **IndexedDB** của trình duyệt, cơ sở dữ liệu tên `earnm`. IndexedDB chứa được nhiều hơn localStorage (khoảng 5 MB) và không làm trang bị khựng mỗi lần lưu.
-- **Phiên đăng nhập, ngôn ngữ, lựa chọn tắt thông báo trên trình duyệt**: vẫn lưu trong localStorage như trước.
+- **Phiên đăng nhập, ngôn ngữ, lựa chọn tắt thông báo trên trình duyệt**: vẫn lưu trong localStorage như trước. Thêm một cờ nhỏ `earnm.idb.used` (không chứa dữ liệu cá nhân) đánh dấu trình duyệt này đã dùng IndexedDB.
 - **Bản cũ lên bản mới**: dữ liệu bản cũ lưu trong localStorage được chuyển sang IndexedDB ở lần đọc đầu tiên, rồi xóa khỏi localStorage. Người dùng không phải làm gì.
-- **Khi trình duyệt không cho dùng IndexedDB** (một số chế độ duyệt riêng tư): earnm dùng localStorage như trước và vẫn chạy bình thường. Hai trường hợp hiếm: IndexedDB đầy thì những gì lưu lúc đó nằm tạm ở localStorage và được chuyển lại vào IndexedDB ở lần đọc sau. IndexedDB đã từng dùng mà lần này không mở được thì earnm chạy bằng dữ liệu từ server và không lưu offline trong lần mở đó, để không đè lên dữ liệu cũ; lần sau mở được thì dữ liệu cũ vẫn còn.
+- **Khi trình duyệt không cho dùng IndexedDB** (một số chế độ duyệt riêng tư): earnm dùng localStorage như trước và vẫn chạy bình thường. Nếu IndexedDB đã từng dùng mà lần này không mở được, hoặc bị đầy, earnm không lưu tạm sang chỗ khác (để không đè lên dữ liệu cũ): app chạy bằng dữ liệu từ server và thay đổi làm khi offline sẽ báo là chưa lưu được. Lần sau IndexedDB mở được thì dữ liệu cũ vẫn còn.
 
 Dữ liệu chỉ nằm trên trình duyệt đó. Đăng nhập trên máy hoặc trình duyệt khác thì earnm tải lại từ server.
 

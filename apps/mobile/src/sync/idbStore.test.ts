@@ -145,7 +145,7 @@ describe("createIdbStore", () => {
     expect(data.has("q")).toBe(false);
   });
 
-  it("writes to localStorage when an IndexedDB write fails, and reads that value back", async () => {
+  it("rejects when an IndexedDB write fails, keeping the stored value and writing nothing to localStorage", async () => {
     const factory = new IDBFactory();
     const { data, local } = fakeLocal();
     const store = createIdbStore({ indexedDB: factory, localStorage: local });
@@ -154,12 +154,12 @@ describe("createIdbStore", () => {
       throw new DOMException("full", "QuotaExceededError");
     });
     try {
-      await store.setJSON("tasks.cache.v1", { v: 2 });
-      expect(data.get("tasks.cache.v1")).toBe(JSON.stringify({ v: 2 }));
-      expect(await store.getJSON("tasks.cache.v1")).toEqual({ v: 2 });
+      await expect(store.setJSON("tasks.cache.v1", { v: 2 })).rejects.toThrow();
+      expect(data.has("tasks.cache.v1")).toBe(false);
     } finally {
       put.mockRestore();
     }
+    expect(await store.getJSON("tasks.cache.v1")).toEqual({ v: 1 });
   });
 
   it("uses localStorage like today when indexedDB is undefined", async () => {
@@ -275,7 +275,7 @@ describe("createIdbStore", () => {
     expect(data.get("ideas.cache.v1")).toBe(JSON.stringify([2]));
   });
 
-  it("when IndexedDB was used before but now won't open, reads nothing and drops writes without touching localStorage", async () => {
+  it("when IndexedDB was used before but now won't open, reads nothing and rejects writes without touching localStorage", async () => {
     const factory = new IDBFactory();
     const { data, local } = fakeLocal();
     const first = createIdbStore({ indexedDB: factory, localStorage: local });
@@ -283,8 +283,8 @@ describe("createIdbStore", () => {
     const silent = { open: () => ({}) as IDBOpenDBRequest } as unknown as IDBFactory;
     const slow = createIdbStore({ indexedDB: silent, localStorage: local, openTimeoutMs: 20 });
     expect(await slow.getJSON("sync.queue.v1")).toBeNull();
-    await slow.setJSON("sync.queue.v1", { changes: ["c"] });
-    await slow.remove("sync.queue.v1");
+    await expect(slow.setJSON("sync.queue.v1", { changes: ["c"] })).rejects.toThrow();
+    await expect(slow.remove("sync.queue.v1")).rejects.toThrow();
     expect(data.has("sync.queue.v1")).toBe(false);
     const later = createIdbStore({ indexedDB: factory, localStorage: local });
     expect(await later.getJSON("sync.queue.v1")).toEqual({ changes: ["a", "b"] });
@@ -297,9 +297,24 @@ describe("createIdbStore", () => {
     const broken = { open: () => { throw new Error("nope"); } } as unknown as IDBFactory;
     const store = createIdbStore({ indexedDB: broken, localStorage: local });
     expect(await store.getJSON("tasks.cache.v1")).toBeNull();
-    await store.setJSON("tasks.cache.v1", []);
+    await expect(store.setJSON("tasks.cache.v1", [])).rejects.toThrow();
     expect(data.has("tasks.cache.v1")).toBe(false);
     expect(await createIdbStore({ indexedDB: factory, localStorage: local }).getJSON("tasks.cache.v1")).toEqual([1]);
+  });
+
+  it("when IndexedDB was used before but won't open, leaves an old localStorage copy alone for a later load", async () => {
+    const factory = new IDBFactory();
+    const { data, local } = fakeLocal();
+    await createIdbStore({ indexedDB: factory, localStorage: local }).setJSON("projects.cache.v1", [1]);
+    data.set("drafts.cache.v1", JSON.stringify(["old"]));
+    const silent = { open: () => ({}) as IDBOpenDBRequest } as unknown as IDBFactory;
+    const slow = createIdbStore({ indexedDB: silent, localStorage: local, openTimeoutMs: 20 });
+    expect(await slow.getJSON("drafts.cache.v1")).toBeNull();
+    await expect(slow.remove("drafts.cache.v1")).rejects.toThrow();
+    expect(data.get("drafts.cache.v1")).toBe(JSON.stringify(["old"]));
+    const later = createIdbStore({ indexedDB: factory, localStorage: local });
+    expect(await later.getJSON("drafts.cache.v1")).toEqual(["old"]);
+    expect(data.has("drafts.cache.v1")).toBe(false);
   });
 
   it("never touches other localStorage keys, clear() or key()", async () => {
