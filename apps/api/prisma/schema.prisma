@@ -52,37 +52,39 @@ enum LabelColour {
 }
 
 model User {
-  id                 String                    @id @default(uuid())
-  email              String                    @unique
-  passwordHash       String
-  displayName        String
-  language           Language?
-  createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
-  sessions           Session[]
-  projects           ProjectMember[]
-  invitesCreated     Invite[]                  @relation("InviteCreatedBy")
-  invitesUsed        Invite[]                  @relation("InviteUsedBy")
-  createdTasks       Task[]                    @relation("TaskCreator")
-  assignments        TaskAssignee[]
-  taskComments       TaskComment[]
-  taskPhotos         TaskPhoto[]
-  remindersCreated   TaskReminder[]            @relation("ReminderCreator")
-  reminderRecipients TaskReminderRecipient[]
-  pushTokens         DevicePushToken[]
-  reminderPushes     ReminderPushSent[]
-  ideas              Idea[]
-  ingredientPrices   IngredientPrice[]
-  ideaVotes          IdeaVote[]
-  ideaComments       IdeaComment[]
-  ideaPhotos         IdeaPhoto[]
-  draftPhotos        DraftPhoto[]
-  activityActed      ActivityEvent[]           @relation("ActivityActor")
-  activityAbout      ActivityEvent[]           @relation("ActivityMember")
-  activityReceived   ActivityRecipient[]
-  typeMutes          NotificationTypeMute[]
-  projectMutes       ProjectNotificationMute[]
-  calendarFeeds      CalendarFeed[]
+  id                   String                    @id @default(uuid())
+  email                String                    @unique
+  passwordHash         String
+  displayName          String
+  language             Language?
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  sessions             Session[]
+  projects             ProjectMember[]
+  invitesCreated       Invite[]                  @relation("InviteCreatedBy")
+  invitesUsed          Invite[]                  @relation("InviteUsedBy")
+  createdTasks         Task[]                    @relation("TaskCreator")
+  assignments          TaskAssignee[]
+  taskComments         TaskComment[]
+  taskPhotos           TaskPhoto[]
+  remindersCreated     TaskReminder[]            @relation("ReminderCreator")
+  reminderRecipients   TaskReminderRecipient[]
+  pushTokens           DevicePushToken[]
+  reminderPushes       ReminderPushSent[]
+  webPushSubscriptions WebPushSubscription[]
+  reminderWebPushes    ReminderWebPushSent[]
+  ideas                Idea[]
+  ingredientPrices     IngredientPrice[]
+  ideaVotes            IdeaVote[]
+  ideaComments         IdeaComment[]
+  ideaPhotos           IdeaPhoto[]
+  draftPhotos          DraftPhoto[]
+  activityActed        ActivityEvent[]           @relation("ActivityActor")
+  activityAbout        ActivityEvent[]           @relation("ActivityMember")
+  activityReceived     ActivityRecipient[]
+  typeMutes            NotificationTypeMute[]
+  projectMutes         ProjectNotificationMute[]
+  calendarFeeds        CalendarFeed[]
 }
 
 model ProjectMember {
@@ -315,6 +317,7 @@ model TaskReminder {
   createdAt          DateTime                @default(now())
   recipients         TaskReminderRecipient[]
   pushesSent         ReminderPushSent[]
+  webPushesSent      ReminderWebPushSent[]
 
   @@index([taskId])
 }
@@ -370,6 +373,38 @@ model ReminderPushSent {
   /// Send attempts so far; a claim is retried while below 3.
   attempts      Int          @default(1)
   /// Null while claimed and not yet settled; set once the push service accepted a message, or when every failed message was for a token that is no longer registered (those tokens are deleted, so nothing is left to retry).
+  sentAt        DateTime?
+
+  @@id([reminderId, userId, occurrenceAt])
+  @@index([sentAt, claimedAt])
+}
+
+/// A browser's Web Push subscription. The endpoint is a capability URL: never returned by the API or logged.
+model WebPushSubscription {
+  endpoint  String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Like ReminderPushSent, for the web channel: one claim per reminder occurrence and person.
+model ReminderWebPushSent {
+  reminderId    String
+  reminder      TaskReminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occurrenceAt  DateTime
+  /// When the claim was made.
+  claimedAt     DateTime     @default(now())
+  /// When the latest send attempt started; retries wait after it.
+  lastAttemptAt DateTime     @default(now())
+  /// Send attempts so far; a claim is retried while below 3.
+  attempts      Int          @default(1)
+  /// Null while claimed and not yet settled; set once a push service accepted a message, or when every failure was for a subscription that is gone.
   sentAt        DateTime?
 
   @@id([reminderId, userId, occurrenceAt])

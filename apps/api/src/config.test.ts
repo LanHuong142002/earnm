@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "./config.js";
 
+import { generateVAPIDKeys } from "web-push";
+
 const SECRET = "s".repeat(32);
 const base = { DATABASE_URL: "postgres://x", INTERNAL_SECRET: SECRET };
 
@@ -26,6 +28,7 @@ describe("loadConfig", () => {
       cloudinary: null,
       expoAccessToken: null,
       webOrigins: [],
+      webPush: null,
     });
   });
 
@@ -131,5 +134,48 @@ describe("loadConfig", () => {
     const err = failure({ ...base, INVITE_CODE_KEY: value });
     expect(err.message).toContain("INVITE_CODE_KEY");
     expect(err.message).not.toContain("kkkk");
+  });
+
+  describe("Web Push (VAPID)", () => {
+    const keys = generateVAPIDKeys();
+    const vapid = { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey, VAPID_SUBJECT: "mailto:owner@example.com" };
+
+    it("is off when none of the three variables is set", () => {
+      expect(loadConfig(base).webPush).toBeNull();
+      expect(loadConfig({ ...base, VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "", VAPID_SUBJECT: "" }).webPush).toBeNull();
+    });
+
+    it("is on when all three are valid", () => {
+      expect(loadConfig({ ...base, ...vapid }).webPush).toEqual({
+        publicKey: keys.publicKey,
+        privateKey: keys.privateKey,
+        subject: "mailto:owner@example.com",
+      });
+      expect(loadConfig({ ...base, ...vapid, VAPID_SUBJECT: "https://app.example.com" }).webPush?.subject).toBe(
+        "https://app.example.com",
+      );
+    });
+
+    it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const)(
+      "refuses to start when only %s is missing, naming it",
+      (name) => {
+        const err = failure({ ...base, ...vapid, [name]: "" });
+        expect(err.message).toContain(name);
+        expect(err.message).not.toContain(keys.privateKey);
+      },
+    );
+
+    it.each([
+      ["VAPID_PUBLIC_KEY", "not-a-key"],
+      ["VAPID_PUBLIC_KEY", generateVAPIDKeys().privateKey],
+      ["VAPID_PRIVATE_KEY", "short"],
+      ["VAPID_PRIVATE_KEY", keys.publicKey],
+      ["VAPID_SUBJECT", "owner@example.com"],
+      ["VAPID_SUBJECT", "http://app.example.com"],
+    ])("rejects an invalid %s without echoing its value", (name, value) => {
+      const err = failure({ ...base, ...vapid, [name]: value });
+      expect(err.message).toContain(name);
+      expect(err.message).not.toContain(value);
+    });
   });
 });
