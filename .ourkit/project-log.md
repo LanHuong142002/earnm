@@ -22,3 +22,4 @@
 | 2026-12-22 | Ingredient price id fix | feature | The client accepts the API's integer price-history id, so saved ingredients show in the list and Products again | https://github.com/LanHuong142002/earnm/pull/60 |
 | 2026-12-22 | Web dùng được + an toàn (F2) | feature | earnm runs on the web and iPhone PWA as a Render static site, with CORS allowlist, security headers and 30-day web sessions. | https://github.com/LanHuong142002/earnm/pull/62 |
 | 2026-12-22 | Nhắc nhở trong lịch (webcal) | feature | Private per-person iCalendar feed so reminders ring from Apple/Google Calendar, managed in Account. | https://github.com/LanHuong142002/earnm/pull/63 |
+| 2026-12-22 | Thông báo trên trình duyệt (Web Push) | feature | Browsers get reminder and activity pushes via VAPID Web Push and a service worker; off until VAPID keys are set. | https://github.com/LanHuong142002/earnm/pull/64 |

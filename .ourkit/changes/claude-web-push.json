@@ -1,0 +1,145 @@
+{
+  "tier": "feature",
+  "tierReason": "Browser push for reminders and activity: new subscription endpoints (auth, public API), new tables (schema), VAPID secrets; owner said do it without asking (2026-12-22).",
+  "sensitiveAreas": [
+    "auth",
+    "public-api",
+    "schema"
+  ],
+  "notSensitiveReason": null,
+  "mockup": {
+    "needed": false,
+    "reason": "Owner said build without asking (2026-12-22); one small Account section in the existing style."
+  },
+  "mockupApproval": null,
+  "planApproval": "65e8663713e17bc7fd84c892a9340ae8eedceea83d75cfa69a0eb8198e17957a",
+  "taskStatus": {
+    "1": {
+      "status": "done"
+    },
+    "2": {
+      "status": "done"
+    },
+    "3": {
+      "status": "done"
+    },
+    "4": {
+      "status": "done"
+    }
+  },
+  "review": {
+    "findings": [
+      {
+        "id": 1,
+        "severity": "non-blocking",
+        "text": "apps/api/src/config.ts loadWebPush: checks VAPID key formats but not that the private key matches the public key; a mismatched pair starts fine and every send fails with only an error name logged. Derive the public key from the private key at startup and compare (reviewer).",
+        "resolved": true
+      },
+      {
+        "id": 2,
+        "severity": "non-blocking",
+        "text": "apps/api/src/push/webCatchUp.ts: a retry row for a person who has since lost every subscription or left the project is skipped silently and stays open until attempts/time expire; harmless, nothing is sent (reviewer). No change.",
+        "resolved": true
+      },
+      {
+        "id": 3,
+        "severity": "blocking",
+        "text": "apps/api/src/webpush/routes.ts:15 + push/webSender.ts:55: any signed-in user can store any https URL (private IPs, localhost, metadata, third parties) as their endpoint and the server POSTs to it on every reminder/activity (SSRF, security.md line 41). Allowlist push-service hosts, reject IP literals and non-443 ports, check again in the sender (sensitive review).",
+        "resolved": true
+      },
+      {
+        "id": 4,
+        "severity": "non-blocking",
+        "text": "Pushes keep arriving in a browser after the session ends without an explicit sign-out (expiry / not-signed-in path calls endSession without unsubscribing); unsubscribe in that path too (sensitive review). Server-side session binding not done: phone tokens behave the same today.",
+        "resolved": true
+      },
+      {
+        "id": 5,
+        "severity": "non-blocking",
+        "text": "webpush/routes.ts upsert: whoever knows another person's endpoint can move it with other keys, silently stopping their pushes; endpoints are secrets, accepted as designed (sensitive review). No change.",
+        "resolved": true
+      },
+      {
+        "id": 6,
+        "severity": "non-blocking",
+        "text": "apps/mobile/public/sw.js:12: a protocol-relative url (//evil.example) passes the leading-slash check; require a same-origin path (sensitive review).",
+        "resolved": true
+      },
+      {
+        "id": 7,
+        "severity": "non-blocking",
+        "text": "PUT /me/web-push has no rate limit and concurrent PUTs can briefly leave 11 rows; harmless (sensitive review). No change.",
+        "resolved": true
+      },
+      {
+        "id": 8,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/auth/AuthProvider.tsx:158: the expiry unsubscribe isn't awaited; if someone signs in on the same browser within milliseconds, their fresh registration can be unsubscribed by the old cleanup until the next app start re-subscribes (second sensitive review). Not acted on: very narrow window, self-heals on next start.",
+        "resolved": true
+      },
+      {
+        "id": 9,
+        "severity": "non-blocking",
+        "text": "apps/api/src/push/pushEndpoint.ts: closed host list; a browser moving to a new push host would be refused and its rows deleted silently. Log the hostname (never the endpoint) when a send-time check fails, and list the hosts in docs (second sensitive review).",
+        "resolved": true
+      }
+    ],
+    "reviewed": "133ea89e30f52f6584e3a93e687528034ad110973664655d8efb1aa4e603428f"
+  },
+  "qa": {
+    "results": {
+      "1": {
+        "result": "pass",
+        "evidence": "config.test.ts (with pushEndpoint, webPayload, webSender pure tests: 87 pass): all three VAPID vars on, none off, partial/invalid and mismatched pair → ConfigError naming the variable without values; also in the full test gate.",
+        "criterion": "Config tests: all three VAPID variables → on; none → off; partial or invalid → `ConfigError` naming the variable."
+      },
+      "2": {
+        "result": "pass",
+        "evidence": "Live API as qa-f2: GET /web-push/key 200 {publicKey}; PUT without auth 401; valid fcm.googleapis.com PUT 204; http endpoint, non-push host and empty body 400; DELETE 401 without auth, 204 valid, 400 empty. Off→404, move between users, cap 10 and caller-only delete covered by webpush/routes.test.ts, passing in the full test gate.",
+        "criterion": "API tests: `/web-push/key` 200 with the key when on, 404 when off; PUT stores, moves and caps at 10; DELETE removes only the caller's; invalid bodies 400; 401 without auth."
+      },
+      "3": {
+        "result": "pass",
+        "evidence": "webCatchUp.test.ts (send to web subscriptions even when the phone synced, once across ticks, retries up to 3, 404/410 deletes, done tasks and former members excluded) and unchanged catchUp tests pass in the full test gate (ourkit gate run test: pass). Real send path checked by a script: web-push with the local VAPID pair and a fake subscription produced a vapid Authorization header, aes128gcm body, TTL 3600, decrypting to the exact payload.",
+        "criterion": "API tests with a fake web sender: a due reminder occurrence is sent to a recipient's web subscriptions even when their phone synced; exactly once across repeated ticks; retried after a failure up to 3 attempts; 404/410 deletes the subscription; done tasks and former members get nothing; phone pushes in the same tick are unchanged (existing catch-up tests still pass)."
+      },
+      "4": {
+        "result": "pass",
+        "evidence": "activity.test.ts (web subscriptions get activity with the same mutes; delivery on either channel marks sent) passes in the full test gate; webPayload.test.ts checks ≤3 KB truncation and url mapping for reminder/task/idea/members/project.",
+        "criterion": "API tests: activity events reach web subscriptions with the same mutes; payload ≤ 3 KB with the right `url`."
+      },
+      "5": {
+        "result": "manual",
+        "evidence": "Browser pane reports Notification.permission 'denied' and can't grant it: Account shows the blocked help text, the service worker registers at scope / with PushManager present. Person check in real Chrome with VAPID set: Account → Browser notifications → Turn on → Allow → a WebPushSubscription row exists; Turn off removes it; reload shows the right status.",
+        "criterion": "On the web build with VAPID keys set locally: Account → Turn on → permission granted → a subscription row exists for the person; Turn off removes it; reload shows the right status."
+      },
+      "6": {
+        "result": "manual",
+        "evidence": "Needs a real browser with permission. Steps: after turning on, set a reminder ~1 minute ahead, wait for the cron tick (or call /internal/tick); expect a notification with the task title; click it → earnm opens/focuses on the task. Server encryption/delivery proven by script (criterion 3); sw display/click/same-origin covered by serviceWorker.test.ts.",
+        "criterion": "With a subscription in place, a reminder due in the next minute and a tick call produce a visible browser notification; clicking it opens the task. (In the browser pane if it supports push; otherwise by a person.)"
+      },
+      "7": {
+        "result": "pass",
+        "evidence": "curl :8090/sw.js → 200 text/javascript with Cache-Control: no-cache plus the site CSP/security headers; navigator.serviceWorker.register('/sw.js') activated at scope / with no console or CSP errors.",
+        "criterion": "`/sw.js` is served by the local static server with the render.yaml headers, registers without a CSP error, and has `Cache-Control: no-cache`."
+      },
+      "8": {
+        "result": "pass",
+        "evidence": "With navigator userAgent/platform/maxTouchPoints set to an iPhone and Account re-mounted by in-app navigation, the section shows 'On iPhone: tap Share → Add to Home Screen, then open earnm from the Home Screen…' instead of Turn on. A real iPhone (iOS 16.4+, Home Screen app) is in the Test Handoff.",
+        "criterion": "At iPhone size in Safari-like emulation, the Account section shows the Home Screen hint when not standalone; a real iPhone check is by hand."
+      },
+      "9": {
+        "result": "pass",
+        "evidence": "webPushState.test.ts, serviceWorker.test.ts, notificationLogic.test.ts (13 files, 140 reminder tests) and API webPayload.test.ts pass; full mobile suite 1686 tests pass.",
+        "criterion": "Unit tests cover the client state logic (supported/unsupported/iOS standalone) and payload/url building."
+      },
+      "10": {
+        "result": "pass",
+        "evidence": "Read docs/deploy.md section 13 (generate keys, three vars on earnm-api, keep the private key secret, partial/mismatched values stop the API, allowed push hosts) and docs/web-notifications.md (turn on/off, Chrome desktop/Android, iPhone 16.4+ Home Screen steps, blocked recovery, limits).",
+        "criterion": "A reader can follow the docs to set the VAPID keys and to turn on notifications."
+      }
+    },
+    "checked": "133ea89e30f52f6584e3a93e687528034ad110973664655d8efb1aa4e603428f"
+  },
+  "pr": "https://github.com/LanHuong142002/earnm/pull/64"
+}

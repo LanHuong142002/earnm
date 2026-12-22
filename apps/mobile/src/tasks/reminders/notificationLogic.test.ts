@@ -135,6 +135,11 @@ describe("reminderBanner", () => {
     expect(reminderBanner("web", null, 0)).toBe("browser");
     expect(reminderBanner("web", "granted", 0)).toBe("browser");
   });
+  it("says this browser will remind you once browser notifications are on", () => {
+    expect(reminderBanner("web", "granted", 1, true)).toBe("browser-on");
+    expect(reminderBanner("web", "granted", 1, false)).toBe("browser");
+    expect(reminderBanner("ios", "granted", 1, true)).toBeNull();
+  });
   it("keeps the phone's notice rules on ios and android", () => {
     expect(reminderBanner("ios", "denied", 2)).toBe("settings");
     expect(reminderBanner("android", "denied", 0)).toBeNull();

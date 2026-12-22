@@ -1,6 +1,6 @@
 # Render Blueprint for the earnm API (earnm-api) and the web build (earnm-web, a free static site).
 # See docs/deploy.md for setup steps.
-# Secret values (DATABASE_URL, INTERNAL_SECRET, TRUST_PROXY, WEB_ORIGINS, and the optional INVITE_INSTALL_URL, INVITE_CODE_KEY and the CLOUDINARY_* variables) are entered in
+# Secret values (DATABASE_URL, INTERNAL_SECRET, TRUST_PROXY, WEB_ORIGINS, and the optional INVITE_INSTALL_URL, INVITE_CODE_KEY, the CLOUDINARY_* variables and the optional VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT for browser notifications) are entered in
 # Render's dashboard, never in this file.
 services:
   - type: web
@@ -37,6 +37,14 @@ services:
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Optional: Web Push (browser notifications). Generate a VAPID key pair; Web Push is on only when all three are set.
+      # VAPID_SUBJECT is a mailto: or https: contact for the push services. See docs/deploy.md.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
         sync: false
       # Origin(s) of the web build allowed by CORS, comma-separated, e.g. https://earnm-web.onrender.com. Set after earnm-web exists.
       - key: WEB_ORIGINS
@@ -78,3 +86,7 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(), microphone=(), geolocation=()
+      # The service worker must never be served stale, or a fix to it would not reach browsers that already have it.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache

@@ -1,7 +1,5 @@
 # Lessons
 
-- [quality] Show a mockup and get approval before restyling screens; a token-level restyle (stripes, initials avatars, gradient) was rejected as AI-looking after it was built.
-- [cost] Merging a feature PR from another session while this session still had unpushed commits split #4 across two PRs and left spec and code out of step; merge only from the session that owns the change.
 - [quality] When a provider calls a tested pure decision function, make it act on every field the function returns; a tested cacheStep.show was ignored and leaked another account's projects.
 - [quality] A spec that lets someone remove a member must say what that person loses besides membership (codes, links or tokens they saw); a removed Owner rejoining with their own invites was only caught in the third review round.
 - [quality] Start phone QA of a branch with npm run dev:phone from that checkout; Expo on the default .env talks to Render (main), so new routes 404 and new UI silently hides.
@@ -30,3 +28,5 @@
 - [quality] On Expo web, inline RN styles beat stylesheet rules in public/index.html (use !important for web-only overrides such as 16px inputs), and expo-router remounts the root navigator around sign-in, so state that must survive sign-in lives at module level, not in a ref.
 - [quality] A sed edit that inserts the same guard line matched two functions; check each sed insertion's match count before committing.
 - [quality] npm run db:migrate targets the shared development DB in apps/api/.env (a Neon project), not the local test DB; tell implementers so they don't mistake it for production, and say in the PR that the migration was applied there.
+- [quality] A server that POSTs to a URL users register (Web Push endpoints, webhooks) needs a host allowlist checked on save and before each send; the first web push build accepted any https URL (SSRF).
+- [cost] Don't start a full test gate while an implementer may be writing red tests in the same worktree: the gate picks them up and reports bogus failures.

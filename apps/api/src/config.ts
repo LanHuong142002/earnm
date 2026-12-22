@@ -1,3 +1,5 @@
+import { createECDH } from "node:crypto";
+
 export class ConfigError extends Error {
   constructor(message: string) {
     super(message);
@@ -20,9 +22,49 @@ export type Config = {
   expoAccessToken: string | null;
   /** Browser origins allowed to call the API (exact match). Empty means no cross-origin access. */
   webOrigins: string[];
+  /** VAPID keys for Web Push; null (web push off) unless all three variables are set. */
+  webPush: { publicKey: string; privateKey: string; subject: string } | null;
 };
 
 const MIN_SECRET_LENGTH = 32;
+
+/** Decodes base64url (no padding); null when it is not that. */
+function decodeBase64Url(value: string): Buffer | null {
+  return /^[A-Za-z0-9_-]+$/.test(value) ? Buffer.from(value, "base64url") : null;
+}
+
+function loadWebPush(env: Record<string, string | undefined>): Config["webPush"] {
+  const names = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
+  const [publicKey, privateKey, subject] = names.map((n) => env[n] ?? "") as [string, string, string];
+  const missing = names.filter((_, i) => [publicKey, privateKey, subject][i] === "");
+  if (missing.length === names.length) return null;
+  if (missing.length > 0) {
+    throw new ConfigError(`${missing.join(", ")} must be set together with the other VAPID variables (or leave all three empty).`);
+  }
+  const pub = decodeBase64Url(publicKey);
+  if (!pub || pub.length !== 65 || pub[0] !== 4) {
+    throw new ConfigError("VAPID_PUBLIC_KEY must be a base64url P-256 public key (65 bytes).");
+  }
+  const priv = decodeBase64Url(privateKey);
+  if (!priv || priv.length !== 32) {
+    throw new ConfigError("VAPID_PRIVATE_KEY must be a base64url P-256 private key (32 bytes).");
+  }
+  let derived: Buffer | null = null;
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(priv);
+    derived = ecdh.getPublicKey();
+  } catch {
+    derived = null;
+  }
+  if (!derived || !derived.equals(pub)) {
+    throw new ConfigError("VAPID_PRIVATE_KEY does not match VAPID_PUBLIC_KEY.");
+  }
+  if (!/^(mailto:|https:\/\/)\S+$/.test(subject)) {
+    throw new ConfigError("VAPID_SUBJECT must start with mailto: or https://.");
+  }
+  return { publicKey, privateKey, subject };
+}
 
 /** Error messages name the variable only; they never include a value. */
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -114,5 +156,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     cloudinary,
     expoAccessToken: (env["EXPO_ACCESS_TOKEN"] ?? "") === "" ? null : (env["EXPO_ACCESS_TOKEN"] ?? null),
     webOrigins,
+    webPush: loadWebPush(env),
   };
 }

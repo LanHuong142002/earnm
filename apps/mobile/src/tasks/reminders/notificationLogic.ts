@@ -96,8 +96,13 @@ export function tapDestination(target: TapTarget, found: boolean): TapDestinatio
   }
 }
 
-/** Which banner the reminders section shows: on the web this browser never alerts (always said); on a phone only the R25 notice. */
-export function reminderBanner(os: string, permission: PermissionState | null, reminderCount: number): "browser" | "settings" | null {
-  if (os === "web") return "browser";
+/** Which banner the reminders section shows: on the web the note (or "this browser will remind you" once browser notifications are on); on a phone only the R25 notice. */
+export function reminderBanner(
+  os: string,
+  permission: PermissionState | null,
+  reminderCount: number,
+  browserOn = false,
+): "browser" | "browser-on" | "settings" | null {
+  if (os === "web") return browserOn ? "browser-on" : "browser";
   return showPermissionNotice(permission, reminderCount) ? "settings" : null;
 }

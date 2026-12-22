@@ -161,3 +161,34 @@ Lưu ý quan trọng:
 5. Kiểm tra: mở URL của `earnm-web`, đăng nhập bằng tài khoản có sẵn. Request đầu tiên có thể chậm tới khoảng một phút nếu API đang ngủ (free plan). Mở thẳng một đường dẫn con (ví dụ `/sign-in`) rồi tải lại trang phải vẫn vào app, không ra 404.
 
 Người dùng có thể nhận nhắc nhở trong lịch điện thoại: xem [calendar-reminders.md](calendar-reminders.md).
+
+## 13. Khóa VAPID cho thông báo trên trình duyệt
+
+Thông báo trên trình duyệt cần ba biến môi trường trên `earnm-api`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` và `VAPID_SUBJECT`. Nếu chưa đặt cả ba, tính năng này tắt, mục **Thông báo trên trình duyệt** trong **Tài khoản** ghi "chưa có sẵn", và phần còn lại của app vẫn chạy bình thường.
+
+**Khóa riêng (`VAPID_PRIVATE_KEY`) là bí mật.** Không commit vào git, không dán vào file trong dự án, không gửi qua chat.
+
+1. Tạo cặp khóa. Trên máy tính, mở PowerShell hoặc bash ở thư mục dự án rồi chạy:
+
+   ```
+   npx web-push generate-vapid-keys
+   ```
+
+   Lệnh in ra hai dòng `Public Key` và `Private Key`. Lưu tạm vào trình quản lý mật khẩu của bạn.
+
+2. Trong Render, mở service `earnm-api`, tab **Environment**, thêm ba biến:
+   - `VAPID_PUBLIC_KEY`: giá trị `Public Key` vừa tạo.
+   - `VAPID_PRIVATE_KEY`: giá trị `Private Key` vừa tạo.
+   - `VAPID_SUBJECT`: địa chỉ liên hệ của chủ sở hữu, dạng `mailto:ten@email.com` (hoặc một URL `https://`).
+
+3. Lưu lại, rồi bấm **Manual Deploy** để API nhận giá trị mới.
+
+4. Kiểm tra: mở `https://earnm-api.onrender.com/web-push/key`. Nếu đã bật, trang trả về một dòng có `publicKey`. Nếu vẫn trả về 404, kiểm tra lại đủ ba biến.
+
+Những điều cần biết:
+
+- **Phải đặt đủ cả ba biến cùng lúc.** Chỉ đặt một hoặc hai biến, hoặc sai định dạng, API sẽ **không khởi động**. Log sẽ ghi tên biến bị lỗi (không ghi giá trị), bạn sửa rồi deploy lại.
+- **Đổi khóa làm mọi trình duyệt phải bật thông báo lại.** Chỉ đổi khi cần, ví dụ khi khóa riêng bị lộ.
+- **Không commit khóa.** Nếu lỡ đưa khóa lên git hoặc chat, hãy tạo cặp khóa mới, cập nhật ba biến trên Render, rồi deploy lại.
+
+Ghi chú kỹ thuật: API chỉ gửi tới dịch vụ push của trình duyệt có host `fcm.googleapis.com`, `android.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` hoặc `*.notify.windows.com` (chống gọi tới địa chỉ nội bộ). Nếu log API có dòng `web push: refused endpoint host <host>` cho một trình duyệt thật, cần thêm host đó vào `apps/api/src/push/pushEndpoint.ts`.

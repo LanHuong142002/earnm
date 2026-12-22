@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import {
   ApiError,
@@ -149,6 +149,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /**
+   * The session ended without an explicit sign-out (the server no longer knows the token). In a browser this
+   * also drops this browser's push subscription, as sign-out does; best effort, never blocking. The phone does
+   * nothing beyond ending the session here.
+   */
+  const endExpiredSession = useCallback(async () => {
+    const token = tokenRef.current;
+    if (Platform.OS === "web") void clearNotificationsOnSignOut(token).catch(() => {});
+    await endSession();
+  }, [endSession]);
+
+  /**
    * The one path for language PATCHes. One run at a time; a call during a run only asks the
    * running one to go round again. Clears the pending flag only when the stored choice is
    * still what was sent.
@@ -191,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Still changing after several rounds: keep the flag and retry next time.
       } catch (error) {
         if (tokenRef.current !== token) return;
-        if (error instanceof ApiError && error.code === "not_signed_in") await endSession();
+        if (error instanceof ApiError && error.code === "not_signed_in") await endExpiredSession();
         // network or other errors: keep the flag and retry next time.
       } finally {
         flushingRef.current = false;
@@ -204,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [endSession],
+    [endExpiredSession],
   );
   useEffect(() => {
     flushRef.current = flushPendingLanguage;
@@ -277,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await reconcileLanguage(token, me.language).catch(() => {});
       } catch (error) {
         if (cancelled || tokenRef.current !== token) return;
-        if (error instanceof ApiError && error.code === "not_signed_in") await endSession();
+        if (error instanceof ApiError && error.code === "not_signed_in") await endExpiredSession();
         // Any other failure (network, 5xx while the host wakes): stay signed in and retry later.
         else setProfileStatus("offline");
       }
@@ -285,7 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [endSession, reconcileLanguage]);
+  }, [endExpiredSession, reconcileLanguage]);
 
   const retryProfile = useCallback((): Promise<boolean> => {
     if (retryingRef.current) return retryingRef.current;
@@ -303,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true;
       } catch (error) {
         if (tokenRef.current !== token) return false;
-        if (error instanceof ApiError && error.code === "not_signed_in") await endSession();
+        if (error instanceof ApiError && error.code === "not_signed_in") await endExpiredSession();
         // network or other errors: stay offline and try again at the next trigger.
         return false;
       } finally {
@@ -312,7 +323,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
     retryingRef.current = run;
     return run;
-  }, [endSession, reconcileLanguage]);
+  }, [endExpiredSession, reconcileLanguage]);
 
   // On returning to the foreground: retry a pending language sync and an offline profile fetch.
   useEffect(() => {
@@ -370,7 +381,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [endSession]);
 
-  const handleNotSignedIn = useCallback(() => endSession(), [endSession]);
+  const handleNotSignedIn = useCallback(() => endExpiredSession(), [endExpiredSession]);
 
   const setLanguage = useCallback(
     async (language: Language) => {

@@ -13,6 +13,7 @@ import { createInvitesRouter } from "./invites/routes.js";
 import { createMembersRouter } from "./members/routes.js";
 import { createCalendarRouter } from "./calendar/routes.js";
 import { createMeRouter } from "./me/routes.js";
+import { createWebPushRouter } from "./webpush/routes.js";
 import { createActivityRouter } from "./activity/routes.js";
 import { createProjectsRouter } from "./projects/routes.js";
 import { createChecklistsRouter } from "./checklists/routes.js";
@@ -21,6 +22,7 @@ import { createProjectRemindersRouter, createRemindersRouter } from "./reminders
 import { createPhotosRouter } from "./photos/routes.js";
 import type { PhotoStore } from "./photos/cloudinary.js";
 import type { PushSender } from "./push/sender.js";
+import type { WebPushSender } from "./push/webSender.js";
 import type { ActivityScheduler } from "./activity/record.js";
 import { createLabelsRouter } from "./labels/routes.js";
 import { createTasksRouter } from "./tasks/routes.js";
@@ -53,6 +55,10 @@ export interface AppDeps {
   photoStore?: PhotoStore | null;
   /** Sends reminder pushes on each tick. Null or absent: ticks send nothing. */
   pushSender?: PushSender | null;
+  /** Sends reminder pushes to browsers. Null or absent: web pushes are not sent. */
+  webPushSender?: WebPushSender | null;
+  /** Public VAPID key served to browsers. Null or absent: web push is off (its endpoints answer 404). */
+  webPushPublicKey?: string | null;
   /** Told, after a commit, when the earliest new activity push comes due. Null or absent: nothing is scheduled. */
   activityScheduler?: ActivityScheduler | null;
   /** Browser origins allowed to call the API (exact match). Empty or absent: no cross-origin access. */
@@ -91,6 +97,8 @@ export function createApp(deps: AppDeps): Express {
   app.use(createActivityRouter(deps));
   // Before /me: it mounts /me/calendar-feed itself and serves the public /calendar/<token>.ics.
   app.use(createCalendarRouter({ prisma: deps.prisma, now: deps.now, webOrigin: deps.webOrigins?.[0] }));
+  // Before /me too: it mounts /web-push/key and /me/web-push, which /me would otherwise not know.
+  app.use(createWebPushRouter({ prisma: deps.prisma, now: deps.now, webPushPublicKey: deps.webPushPublicKey ?? null }));
   app.use("/me", createMeRouter(deps));
   // Before /projects: that router requires sign-in for everything under it, which would run twice.
   // Before the tasks router, which also requires sign-in and would otherwise run first.
@@ -143,6 +151,7 @@ export function createApp(deps: AppDeps): Express {
       ...(deps.internalSecret !== undefined ? { internalSecret: deps.internalSecret } : {}),
       prisma: deps.prisma,
       pushSender: deps.pushSender ?? null,
+      webPushSender: deps.webPushSender ?? null,
       now: deps.now,
     }),
   );

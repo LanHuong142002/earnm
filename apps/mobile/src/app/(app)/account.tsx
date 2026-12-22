@@ -3,6 +3,7 @@ import { Alert } from "../../ui/alert";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
+import { BrowserNotificationsSection } from "../../account/BrowserNotificationsSection";
 import { CalendarFeedSection } from "../../account/CalendarFeedSection";
 import { useAuth } from "../../auth/AuthProvider";
 import type { Language } from "../../i18n";
@@ -92,7 +93,10 @@ export default function SettingsScreen() {
         <NotificationsSection />
       </Enter>
       <Enter index={3}>
-        <CalendarFeedSection />
+        <View style={{ gap: layout.sectionGap }}>
+          <BrowserNotificationsSection />
+          <CalendarFeedSection />
+        </View>
       </Enter>
       <Enter index={4}>
         <View style={{ gap: spacing[1] }}>

@@ -371,7 +371,7 @@
       "waiting": "Waiting to save",
       "editA11y": "Tap to edit the reminder",
       "notice": "earnm notifications are off, so this phone won't alert you. Everyone else still gets theirs.",
-      "webNotice": "This browser won't remind you. Reminders arrive in the earnm app on your phone.",
+      "webNotice": "Turn on browser notifications in Account, or get reminders in the earnm app on your phone.",
       "openSettings": "Open Settings",
       "newTitle": "New reminder",
       "editTitle": "Edit reminder",
@@ -413,7 +413,8 @@
         "continue": "Continue",
         "later": "Not now"
       },
-      "calendarLink": "Get them in your phone calendar"
+      "calendarLink": "Get them in your phone calendar",
+      "webOn": "This browser will remind you"
     },
     "weekday": {
       "0": "Sun",
@@ -1267,5 +1268,17 @@
     "newLinkMessage": "The old link stops working. Calendars using it stop getting reminders until you add the new link.",
     "offTitle": "Turn off calendar reminders?",
     "offMessage": "The link stops working. Calendars using it stop getting reminders."
+  },
+  "browserNotifications": {
+    "title": "Browser notifications",
+    "explain": "Get your task reminders as notifications in this browser, at the reminder time.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "on": "On in this browser",
+    "needsHomeScreen": "On iPhone: tap Share → Add to Home Screen, then open earnm from the Home Screen and turn this on here.",
+    "unsupported": "This browser can't show notifications.",
+    "serverOff": "Browser notifications aren't available yet.",
+    "blocked": "The browser is blocking notifications. Allow them in the site settings, then try again.",
+    "failed": "Couldn't change browser notifications. Try again."
   }
 }

@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { createFakeSender } from "../push/sender.js";
+import { createFakeWebSender } from "../push/webSender.js";
 import { expectError, prisma, useTestApp } from "../test/helpers.js";
 
 const SECRET = "test-only-fake-internal-secret-0123456789abcdef";
@@ -134,5 +135,22 @@ describe("internal routes", () => {
       .get("/internal/tick")
       .set("Authorization", `Bearer ${SECRET}`);
     expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("POST /internal/tick runs the browser catch-up only when a web sender is configured, with its own tick window", async () => {
+    const make = (webPushSender?: ReturnType<typeof createFakeWebSender>) =>
+      createApp({
+        prisma,
+        now: () => new Date("2026-01-01T00:00:00Z"),
+        internalSecret: SECRET,
+        pushSender: createFakeSender(),
+        ...(webPushSender ? { webPushSender } : {}),
+      });
+    await request(make()).post("/internal/tick").set("Authorization", `Bearer ${SECRET}`);
+    expect((await prisma.tickState.findMany()).map((t) => t.id)).toEqual(["tick"]);
+
+    const res = await request(make(createFakeWebSender())).post("/internal/tick").set("Authorization", `Bearer ${SECRET}`);
+    expect(res.status).toBe(200);
+    expect((await prisma.tickState.findMany()).map((t) => t.id).sort()).toEqual(["tick", "web-tick"]);
   });
 });

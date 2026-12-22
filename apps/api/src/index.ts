@@ -4,6 +4,7 @@ import { createCloudinaryStore } from "./photos/cloudinary.js";
 import { createTimerScheduler } from "./activity/scheduler.js";
 import { flushActivity, nextActivityDueAt } from "./push/activity.js";
 import { createExpoSender } from "./push/sender.js";
+import { createWebPushSender } from "./push/webSender.js";
 import { ConfigError, loadConfig } from "./config.js";
 import { createPrismaClient } from "./db.js";
 
@@ -20,6 +21,7 @@ try {
 
 const prisma = createPrismaClient(config.databaseUrl);
 const pushSender = createExpoSender({ accessToken: config.expoAccessToken });
+const webPushSender = config.webPush ? createWebPushSender(config.webPush) : null;
 const now = () => new Date();
 const app = createApp({
   prisma,
@@ -31,9 +33,11 @@ const app = createApp({
   inviteCodeKey: config.inviteCodeKey,
   photoStore: config.cloudinary ? createCloudinaryStore(config.cloudinary) : null,
   pushSender,
+  webPushSender,
+  webPushPublicKey: config.webPush?.publicKey ?? null,
   activityScheduler: pushSender
     ? createTimerScheduler(async () => {
-        await flushActivity({ prisma, sender: pushSender, now: now() });
+        await flushActivity({ prisma, sender: pushSender, webSender: webPushSender, now: now() });
         return { nextDueAt: await nextActivityDueAt(prisma) };
       }, now)
     : null,
