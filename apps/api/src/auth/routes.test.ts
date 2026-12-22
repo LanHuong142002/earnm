@@ -391,6 +391,53 @@ describe("auth routes", () => {
       }
     });
 
+    describe("allowlisted web Origin", () => {
+      const ORIGIN = "https://app.example.com";
+      function withOrigins() {
+        const clock = createClock();
+        const app = createApp({ prisma, now: clock.now, trustProxy: 0, webOrigins: [ORIGIN] });
+        return { app, clock };
+      }
+
+      it("caps sign-in at 30 days for an allowlisted Origin even with client app", async () => {
+        const { app, clock } = withOrigins();
+        await signUp(app);
+        const start = clock.now().getTime();
+        const res = await request(app)
+          .post("/auth/sign-in")
+          .set("Origin", ORIGIN)
+          .send({ email: "ana@example.com", password: PASSWORD, client: "app" });
+        expect(res.status).toBe(200);
+        const row = await prisma.session.findUnique({ where: { tokenHash: hashToken(res.body.token) } });
+        expect(row?.expiresAt?.getTime()).toBe(start + 30 * DAY);
+      });
+
+      it("caps sign-up at 30 days for an allowlisted Origin with no client", async () => {
+        const { app, clock } = withOrigins();
+        const res = await request(app)
+          .post("/auth/sign-up")
+          .set("Origin", ORIGIN)
+          .send({ email: "o@example.com", password: PASSWORD, displayName: "O" });
+        expect(res.status).toBe(201);
+        const row = await prisma.session.findUnique({ where: { tokenHash: hashToken(res.body.token) } });
+        expect(row?.expiresAt?.getTime()).toBe(clock.now().getTime() + 30 * DAY);
+      });
+
+      it("leaves expiresAt null with no Origin or a foreign Origin", async () => {
+        const { app } = withOrigins();
+        await signUp(app);
+        const none = await signIn(app, "ana@example.com", PASSWORD);
+        const foreign = await request(app)
+          .post("/auth/sign-in")
+          .set("Origin", "https://evil.example.com")
+          .send({ email: "ana@example.com", password: PASSWORD });
+        for (const r of [none, foreign]) {
+          const row = await prisma.session.findUnique({ where: { tokenHash: hashToken(r.body.token) } });
+          expect(row?.expiresAt).toBeNull();
+        }
+      });
+    });
+
     it("rejects an invalid client value with 400", async () => {
       const { app } = fresh();
       await signUp(app);

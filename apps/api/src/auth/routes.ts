@@ -16,6 +16,8 @@ import {
 export interface AuthRouterDeps {
   prisma: PrismaClient;
   now: () => Date;
+  /** Browser origins allowed to call the API; a request from one of them gets a web-length session. */
+  webOrigins?: string[];
 }
 
 export interface PublicUser {
@@ -58,8 +60,12 @@ const displayNameSchema = z
 
 const clientSchema = z.enum(["web", "app"]).optional();
 
-function expiryFor(client: "web" | "app" | undefined, at: Date): Date | undefined {
-  return client === "web" ? new Date(at.getTime() + WEB_SESSION_LIFETIME_MS) : undefined;
+function expiryFor(
+  client: "web" | "app" | undefined,
+  fromWebOrigin: boolean,
+  at: Date,
+): Date | undefined {
+  return client === "web" || fromWebOrigin ? new Date(at.getTime() + WEB_SESSION_LIFETIME_MS) : undefined;
 }
 
 const signUpSchema = z.object({
@@ -80,8 +86,11 @@ function tooManyAttempts(): AppError {
   return new AppError(429, "too_many_attempts", "Too many attempts. Try again later.");
 }
 
-export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
+export function createAuthRouter({ prisma, now, webOrigins }: AuthRouterDeps): Router {
   const router = Router();
+  const allowedOrigins = new Set(webOrigins ?? []);
+  const fromWebOrigin = (origin: string | undefined): boolean =>
+    origin !== undefined && allowedOrigins.has(origin);
   // Build the dummy hash now so the first unknown-email sign-in costs one scrypt like any other.
   void warmDummyHash();
   const limiter = createSignInLimiter({ now });
@@ -105,7 +114,7 @@ export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
             passwordHash,
             displayName,
             sessions: {
-              create: { tokenHash, lastUsedAt: now(), expiresAt: expiryFor(client, now()) ?? null },
+              create: { tokenHash, lastUsedAt: now(), expiresAt: expiryFor(client, fromWebOrigin(req.get("origin")), now()) ?? null },
             },
           },
         });
@@ -135,7 +144,7 @@ export function createAuthRouter({ prisma, now }: AuthRouterDeps): Router {
         limiter.fail(handle);
         throw new AppError(401, "invalid_credentials", "Wrong email or password.");
       }
-      const token = await createSession(prisma, user.id, now(), expiryFor(client, now()));
+      const token = await createSession(prisma, user.id, now(), expiryFor(client, fromWebOrigin(req.get("origin")), now()));
       res.status(200).json({ token, user: toPublicUser(user) });
     } catch (err) {
       next(err);

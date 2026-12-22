@@ -89,6 +89,20 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     .split(",")
     .map((o) => o.trim())
     .filter((o) => o !== "");
+  for (const entry of webOrigins) {
+    let origin: string | null;
+    try {
+      const u = new URL(entry);
+      origin = u.protocol === "http:" || u.protocol === "https:" ? u.origin : null;
+    } catch {
+      origin = null;
+    }
+    if (origin !== entry) {
+      throw new ConfigError(
+        `WEB_ORIGINS entry "${entry}" must be an origin like https://app.example.com (http(s) scheme, no path or trailing slash).`,
+      );
+    }
+  }
 
   return {
     databaseUrl,

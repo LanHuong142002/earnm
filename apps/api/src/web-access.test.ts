@@ -87,5 +87,25 @@ describe("WEB_ORIGINS config", () => {
     const c = loadConfig({ ...base, WEB_ORIGINS: " https://a.com , ,https://b.com," });
     expect(c.webOrigins).toEqual(["https://a.com", "https://b.com"]);
   });
+  it("accepts valid origins including a port and http", () => {
+    const c = loadConfig({ ...base, WEB_ORIGINS: "http://localhost:8081,https://a.com" });
+    expect(c.webOrigins).toEqual(["http://localhost:8081", "https://a.com"]);
+  });
+  it.each([
+    ["trailing slash", "https://a.com/"],
+    ["path", "https://a.com/app"],
+    ["missing scheme", "a.com"],
+    ["garbage", "not a url"],
+    ["non-http scheme", "ftp://a.com"],
+  ])("rejects %s, naming the entry", (_name, bad) => {
+    let message = "";
+    try {
+      loadConfig({ ...base, WEB_ORIGINS: `https://ok.com,${bad}` });
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    expect(message).toContain("WEB_ORIGINS");
+    expect(message).toContain(bad);
+  });
 });
 
