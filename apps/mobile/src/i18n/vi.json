@@ -409,7 +409,8 @@
         "body": "Để điện thoại báo bạn lúc tới giờ nhắc, kể cả khi không mở app. Bạn có thể tắt lại trong Cài đặt.",
         "continue": "Tiếp tục",
         "later": "Để sau"
-      }
+      },
+      "calendarLink": "Nhận lời nhắc trong lịch điện thoại"
     },
     "weekday": {
       "0": "CN",
@@ -1244,5 +1245,20 @@
       "off": "Đã tắt. Vẫn xem được trong Hoạt động. Lời nhắc vẫn gửi.",
       "switchLabel": "Thông báo hoạt động của {{name}}"
     }
+  },
+  "calendarFeed": {
+    "title": "Nhắc nhở trong lịch",
+    "explain": "Nhận lời nhắc công việc ngay trong ứng dụng lịch của điện thoại. Lịch sẽ báo đúng giờ nhắc, kể cả khi earnm đang đóng. Lịch tự cập nhật, có thể mất vài giờ.",
+    "privateNote": "Link này là riêng tư. Ai có link đều xem được lời nhắc của bạn, nên đừng chia sẻ.",
+    "turnOn": "Bật",
+    "addApple": "Thêm vào Lịch Apple",
+    "addGoogle": "Thêm vào Google Calendar",
+    "newLink": "Tạo link mới",
+    "turnOff": "Tắt",
+    "onSince": "Bật từ ngày {{date}}",
+    "newLinkTitle": "Tạo link mới?",
+    "newLinkMessage": "Link cũ sẽ ngừng hoạt động. Lịch đang dùng link cũ sẽ không nhận được lời nhắc cho đến khi bạn thêm link mới.",
+    "offTitle": "Tắt nhắc nhở trong lịch?",
+    "offMessage": "Link sẽ ngừng hoạt động. Lịch đang dùng link này sẽ không nhận được lời nhắc nữa."
   }
 }

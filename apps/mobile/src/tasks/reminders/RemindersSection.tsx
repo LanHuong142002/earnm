@@ -91,6 +91,14 @@ export function RemindersSection({ projectId, task }: { projectId: string; task:
       {banner === "browser" ? (
         <View style={{ backgroundColor: colors.field, borderRadius: radius.field, padding: spacing[2] }}>
           <Text style={[typography.label, { color: colors.textSecondary }]}>{t("tasks.reminders.webNotice")}</Text>
+          <PressableScale
+            accessibilityRole="link"
+            accessibilityLabel={t("tasks.reminders.calendarLink")}
+            onPress={() => once(() => router.push("/account"))}
+            style={{ minHeight: layout.controlHeight, justifyContent: "center" }}
+          >
+            <Text style={[typography.label, { color: colors.accentStrong }]}>{t("tasks.reminders.calendarLink")}</Text>
+          </PressableScale>
         </View>
       ) : null}
 

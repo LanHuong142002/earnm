@@ -3,6 +3,7 @@ import { Alert } from "../../ui/alert";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
+import { CalendarFeedSection } from "../../account/CalendarFeedSection";
 import { useAuth } from "../../auth/AuthProvider";
 import type { Language } from "../../i18n";
 import { NotificationsSection } from "../../notifications/NotificationsSection";
@@ -91,6 +92,9 @@ export default function SettingsScreen() {
         <NotificationsSection />
       </Enter>
       <Enter index={3}>
+        <CalendarFeedSection />
+      </Enter>
+      <Enter index={4}>
         <View style={{ gap: spacing[1] }}>
           <Text
             accessibilityRole="header"
@@ -101,7 +105,7 @@ export default function SettingsScreen() {
           <AppearancePicker contentOpacity={fade.opacity} />
         </View>
       </Enter>
-      <Enter index={4}>
+      <Enter index={5}>
         <Button label={t("settings.signOut")} variant="danger" onPress={confirmSignOut} />
       </Enter>
       </Animated.View>

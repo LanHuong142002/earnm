@@ -159,3 +159,5 @@ Lưu ý quan trọng:
 3. Mở `earnm-api`, tab **Environment**, đặt `WEB_ORIGINS=https://earnm-web.onrender.com` (nhiều origin thì ngăn cách bằng dấu phẩy, không có dấu `/` ở cuối). Lưu và **Manual Deploy** (hoặc để service khởi động lại) để API nhận giá trị mới. Thiếu bước này trình duyệt sẽ chặn mọi request từ web tới API (CORS). Nếu giá trị sai định dạng (có `/` ở cuối, có path, thiếu `https://`), API sẽ **không khởi động** và log ghi rõ entry sai: sửa lại giá trị rồi deploy lại.
 4. Từ giờ site tự build lại ở mỗi lần merge vào `main`. `EXPO_PUBLIC_API_URL` và CSP `connect-src` trong `render.yaml` đang là `https://earnm-api.onrender.com`; nếu API đổi URL thì sửa cả hai chỗ.
 5. Kiểm tra: mở URL của `earnm-web`, đăng nhập bằng tài khoản có sẵn. Request đầu tiên có thể chậm tới khoảng một phút nếu API đang ngủ (free plan). Mở thẳng một đường dẫn con (ví dụ `/sign-in`) rồi tải lại trang phải vẫn vào app, không ra 404.
+
+Người dùng có thể nhận nhắc nhở trong lịch điện thoại: xem [calendar-reminders.md](calendar-reminders.md).

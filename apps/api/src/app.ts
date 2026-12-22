@@ -11,6 +11,7 @@ import { pickInviteKeySource } from "./invites/key-source.js";
 import { createInvitePageRouter } from "./invites/page-routes.js";
 import { createInvitesRouter } from "./invites/routes.js";
 import { createMembersRouter } from "./members/routes.js";
+import { createCalendarRouter } from "./calendar/routes.js";
 import { createMeRouter } from "./me/routes.js";
 import { createActivityRouter } from "./activity/routes.js";
 import { createProjectsRouter } from "./projects/routes.js";
@@ -88,6 +89,8 @@ export function createApp(deps: AppDeps): Express {
   app.use("/auth", createAuthRouter(deps));
   // Checks sign-in per route, so it can sit before /me and before the /projects routers.
   app.use(createActivityRouter(deps));
+  // Before /me: it mounts /me/calendar-feed itself and serves the public /calendar/<token>.ics.
+  app.use(createCalendarRouter({ prisma: deps.prisma, now: deps.now, webOrigin: deps.webOrigins?.[0] }));
   app.use("/me", createMeRouter(deps));
   // Before /projects: that router requires sign-in for everything under it, which would run twice.
   // Before the tasks router, which also requires sign-in and would otherwise run first.
