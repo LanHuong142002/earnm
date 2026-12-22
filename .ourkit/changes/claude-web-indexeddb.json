@@ -129,44 +129,197 @@
         "id": 15,
         "severity": "non-blocking",
         "text": "idbStore.ts L116-118/L135-137: in a used-before browser one slow or failed open marks the store broken for the whole page load and is never retried (fifth review). Retry the open once 30 s have passed.",
-        "resolved": false
+        "resolved": true
       },
       {
         "id": 16,
         "severity": "non-blocking",
         "text": "idbStore.ts L120-124: if localStorage refuses the earnm.idb.used flag at open, a later failed open treats the browser as never-used and its localStorage copy could later overwrite the IndexedDB queue (fifth review). Retry setting the flag after each successful write.",
-        "resolved": false
+        "resolved": true
       },
       {
         "id": 17,
         "severity": "non-blocking",
         "text": "Sign-out while IndexedDB can't open: clearing caches and queue rejects and is skipped as best effort, so the previous user's data stays in IndexedDB; the owner checks on the queue, drafts and project cache keep another account from seeing or sending it (fifth review). Not acted on.",
-        "resolved": false
+        "resolved": true
       },
       {
         "id": 18,
         "severity": "non-blocking",
         "text": "queue.ts L292/L299/L310 (existing): after the server accepts a change the save that removes it is outside the try, so a rejected save makes flush() reject (unhandled with void flush()); the change is resent next load, which is safe (fifth review). Not acted on: phone sync code, pre-existing.",
-        "resolved": false
+        "resolved": true
       },
       {
         "id": 19,
         "severity": "non-blocking",
         "text": "Spec R3 says a value moves only when IndexedDB has nothing, but reads always prefer a localStorage copy (fifth review). R3 reworded to match.",
-        "resolved": false
+        "resolved": true
       },
       {
         "id": 20,
         "severity": "non-blocking",
         "text": "idbStore.ts L51: an open that answers after onblocked rejected leaves its connection open (fifth review). Close it.",
-        "resolved": false
+        "resolved": true
       },
       {
         "id": 21,
         "severity": "non-blocking",
         "text": "activeTab.ts takeover race raised again (fifth review): already accepted in decision 3.",
-        "resolved": false
+        "resolved": true
+      },
+      {
+        "id": 22,
+        "severity": "blocking",
+        "text": "apps/mobile/src/sync/idbStore.ts 134-136/209: the 30 s retry can turn a broken store back on mid-load after callers cached its empty reads (queue load(), drafts cache), so their next whole-value write overwrites the stored queue or drafts (sixth review). Retry removed: broken for the page load, reload opens again; finding 15 reverted for this reason.",
+        "resolved": true
+      },
+      {
+        "id": 23,
+        "severity": "blocking",
+        "text": "QA criterion 9: the waiting screen should follow the app's language (R11), but with language_choice=vi and a browser in en-US it showed English, because the saved choice is applied in AuthProvider, which the gate keeps from mounting in a waiting tab.",
+        "resolved": true
       }
-    ]
+    ],
+    "reviewed": "39146e742717b006e849a5ed012957dfb19fe246d7833a55331d542b0e532c6f"
+  },
+  "qa": {
+    "results": {
+      "1": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass; idbStore.test.ts uses fake-indexeddb with a fresh IDBFactory per test.",
+        "criterion": "Unit tests on the IndexedDB store (with a fake IndexedDB) show:"
+      },
+      "2": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: round trip matches the memory store's JSON behaviour; stored raw value is a JSON string.",
+        "criterion": "set, get and remove round-trip values with the same JSON behaviour as the memory store;"
+      },
+      "3": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: an unparseable stored value reads as null.",
+        "criterion": "a value that can't be parsed reads as missing;"
+      },
+      "4": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: writes to one key apply in call order and a read right after a write sees it.",
+        "criterion": "writes to one key apply in order, and a read after a write sees it. (R1, R2, R5)"
+      },
+      "5": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: migration tests.",
+        "criterion": "Unit tests show the migration:"
+      },
+      "6": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: an old localStorage value is returned, then found in IndexedDB and gone from localStorage; removed only after the IndexedDB write completed.",
+        "criterion": "an old localStorage value is returned, then found in IndexedDB and gone from localStorage;"
+      },
+      "7": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: setJSON/remove clear the localStorage copy; a removed key doesn't come back.",
+        "criterion": "a write or a remove clears the old localStorage copy, and a removed key does not come back from localStorage. (R3)"
+      },
+      "8": {
+        "result": "pass",
+        "evidence": "npx vitest run src/sync/idbStore.test.ts src/web/activeTab.test.ts (29 tests) pass: missing/open error/open throw/open never answers in a never-used browser → localStorage; used before → reads null, writes reject, localStorage untouched, IndexedDB data intact next load, no retry mid-load; refused write rejects; token-store keys never touched, no clear()/key().",
+        "criterion": "Unit tests show that when IndexedDB is missing, or opening it fails or never answers, in a browser that never used it, the store reads and writes localStorage; that when it was used before, reads give nothing, writes reject and the IndexedDB data is intact on the next load; that a refused write rejects; and that the existing token-store keys are never touched by the new store. (R4, R6)"
+      },
+      "9": {
+        "result": "pass",
+        "evidence": "Web build at localhost:8090 signed in as qa-f2, after reload and opening the tasks screen.",
+        "criterion": "In the web build, after signing in and opening a project:"
+      },
+      "10": {
+        "result": "pass",
+        "evidence": "IndexedDB earnm/kv held projects.cache.v1, tasks.cache.v1, sync.queue.v1, profile.v1, members.cache.v1, reminders.cache.v1, comments/photos caches.",
+        "criterion": "IndexedDB `earnm` holds keys such as `projects.cache.v1` and `tasks.cache.v1`;"
+      },
+      "11": {
+        "result": "pass",
+        "evidence": "localStorage held only language_choice, session_token, session_user_id and earnm.idb.used.",
+        "criterion": "localStorage holds only the session, language and notification keys, plus the `earnm.idb.used` flag;"
+      },
+      "12": {
+        "result": "pass",
+        "evidence": "Same build on http://127.0.0.1:8090 (API unreachable: CORS blocks that origin, app shows 'Offline'), seeded with the old localStorage values: reload showed the cached project 'Quán cà phê' and task 'Mua hạt cà phê' from IndexedDB with no cache keys left in localStorage.",
+        "criterion": "with the API stopped, a reload still shows the cached projects and tasks. (R1, R6)"
+      },
+      "13": {
+        "result": "pass",
+        "evidence": "Upgrade: tab-7 held an earlier build's localStorage caches and no IndexedDB; after loading the new build the data showed, and projects/profile/queue/tasks moved to IndexedDB on the home screen, members on the tasks screen, photos on task detail (R3 moves on first read); localStorage ended with only the session, language and flag keys. Also seeded on 127.0.0.1 with the API blocked: same.",
+        "criterion": "Upgrade: with cache values put in localStorage the way the previous build stored them, the new build shows that data while offline, and afterwards the values are in IndexedDB and gone from localStorage. (R3)"
+      },
+      "14": {
+        "result": "pass",
+        "evidence": "Two tabs on localhost:8090.",
+        "criterion": "Two tabs on the web build:"
+      },
+      "15": {
+        "result": "pass",
+        "evidence": "The second tab showed 'earnm is open in another tab' with 'Use here' while the first held lock earnm-app.",
+        "criterion": "the second shows the \"open in another tab\" screen;"
+      },
+      "16": {
+        "result": "pass",
+        "evidence": "Clicking 'Use here' made tab-8 run the app; tab-7 reloaded into the waiting screen.",
+        "criterion": "pressing \"Use here\" makes it run the app while the first shows the screen;"
+      },
+      "17": {
+        "result": "pass",
+        "evidence": "Navigating the active tab away (releases the lock like a close or reload) made the waiting tab start the app by itself with no click.",
+        "criterion": "closing the active tab lets the waiting tab start the app by itself. (R7, R8, R9)"
+      },
+      "18": {
+        "result": "pass",
+        "evidence": "In tab-7 fetch patched to fail, created 'Offline QA task' (shown; sync.queue.v1 held one task create); 'Use here' in online tab-8: the task showed, the queue emptied, and an API GET returned exactly one task with that title.",
+        "criterion": "A change made while offline in one tab, followed by switching to another tab and going online, reaches the server once and isn't lost. (R7, R8)"
+      },
+      "19": {
+        "result": "pass",
+        "evidence": "activeTab.test.ts, 7 tests with a fake lock manager (ifAvailable, ordered queue, signal abort, steal), pass.",
+        "criterion": "Unit tests on the tab guard, with a fake lock manager, cover:"
+      },
+      "20": {
+        "result": "pass",
+        "evidence": "activeTab.test.ts: first tab active.",
+        "criterion": "first tab active;"
+      },
+      "21": {
+        "result": "pass",
+        "evidence": "activeTab.test.ts: second tab waiting.",
+        "criterion": "second tab waiting;"
+      },
+      "22": {
+        "result": "pass",
+        "evidence": "activeTab.test.ts: takeOver() makes the new tab active and the old tab reloads (the web gate also freezes its store first).",
+        "criterion": "taking over with \"Use here\" and the old tab being told to stop;"
+      },
+      "23": {
+        "result": "pass",
+        "evidence": "activeTab.test.ts: a waiting tab becomes active when the lock is released.",
+        "criterion": "waiting tab taking over when the lock frees;"
+      },
+      "24": {
+        "result": "pass",
+        "evidence": "activeTab.test.ts: no locks means active at once.",
+        "criterion": "no Web Locks means always active. (R7–R10)"
+      },
+      "25": {
+        "result": "pass",
+        "evidence": "First QA run failed: with language_choice=vi and an en-US browser the waiting screen showed English (fixed: the gate applies the saved language). Rechecked after the fix: language_choice=vi, second tab showed 'earnm đang mở ở tab khác … Dùng ở tab này'; keys in vi.json and en.json; fits at 390 px and desktop width (content sits at the top, cosmetic).",
+        "criterion": "The screen's text exists in `vi.json` and `en.json` and shows in the chosen language at 390 px and desktop width. (R11)"
+      },
+      "26": {
+        "result": "pass",
+        "evidence": "Read docs/web-offline.md (Vietnamese): IndexedDB earnm vs localStorage keys incl. earnm.idb.used, the one-tab rule and 'Dùng ở tab này', auto takeover, Safari ~7-day clearing unless on the Home Screen, full/unopenable IndexedDB behaviour.",
+        "criterion": "`docs/web-offline.md` exists and covers the points in R12. (R12)"
+      },
+      "27": {
+        "result": "pass",
+        "evidence": "git diff main -- apps/mobile/src/sync/asyncStorageStore.ts is empty; apps/mobile vitest 132 files / 1715 tests pass.",
+        "criterion": "The phone code path doesn't change: the native `asyncStorageStore.ts` is untouched, and the full mobile test suite passes."
+      }
+    },
+    "checked": "39146e742717b006e849a5ed012957dfb19fe246d7833a55331d542b0e532c6f"
   }
 }
