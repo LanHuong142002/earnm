@@ -190,3 +190,5 @@ Những điều cần biết:
 - **Phải đặt đủ cả ba biến cùng lúc.** Chỉ đặt một hoặc hai biến, hoặc sai định dạng, API sẽ **không khởi động**. Log sẽ ghi tên biến bị lỗi (không ghi giá trị), bạn sửa rồi deploy lại.
 - **Đổi khóa làm mọi trình duyệt phải bật thông báo lại.** Chỉ đổi khi cần, ví dụ khi khóa riêng bị lộ.
 - **Không commit khóa.** Nếu lỡ đưa khóa lên git hoặc chat, hãy tạo cặp khóa mới, cập nhật ba biến trên Render, rồi deploy lại.
+
+Ghi chú kỹ thuật: API chỉ gửi tới dịch vụ push của trình duyệt có host `fcm.googleapis.com`, `android.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` hoặc `*.notify.windows.com` (chống gọi tới địa chỉ nội bộ). Nếu log API có dòng `web push: refused endpoint host <host>` cho một trình duyệt thật, cần thêm host đó vào `apps/api/src/push/pushEndpoint.ts`.

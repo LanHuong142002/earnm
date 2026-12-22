@@ -22,3 +22,12 @@ export function isAllowedPushEndpoint(endpoint: string): boolean {
   if (host.startsWith("[") || isIP(host) !== 0) return false;
   return EXACT_HOSTS.has(host) || HOST_SUFFIXES.some((s) => host.endsWith(s));
 }
+
+/** The hostname of an endpoint for logs, or "invalid"; never the path, which identifies the subscription. */
+export function endpointHost(endpoint: string): string {
+  try {
+    return new URL(endpoint).hostname;
+  } catch {
+    return "invalid";
+  }
+}
