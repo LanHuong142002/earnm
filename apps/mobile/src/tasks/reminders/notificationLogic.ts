@@ -95,3 +95,9 @@ export function tapDestination(target: TapTarget, found: boolean): TapDestinatio
       return { pathname: "/projects/[id]", params: { id: target.projectId } };
   }
 }
+
+/** Which banner the reminders section shows: on the web this browser never alerts (always said); on a phone only the R25 notice. */
+export function reminderBanner(os: string, permission: PermissionState | null, reminderCount: number): "browser" | "settings" | null {
+  if (os === "web") return "browser";
+  return showPermissionNotice(permission, reminderCount) ? "settings" : null;
+}

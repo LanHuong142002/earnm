@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActionSheetIOS, Alert, Platform, Text, View } from "react-native";
+import { ActionSheetIOS, Platform, Text, View } from "react-native";
+import { Alert } from "../../ui/alert";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../auth/AuthProvider";
@@ -172,7 +173,9 @@ export function PhotosSection({ parent, onOpenPhoto }: { parent: Parent; onOpenP
       {picker.problemKey ? (
         <>
           <ErrorText message={t(picker.problemKey, { app: t("common.appName") })} />
-          <Button variant="secondary" label={t("tasks.photos.openSettings")} onPress={picker.openSettings} />
+          {Platform.OS === "web" ? null : (
+            <Button variant="secondary" label={t("tasks.photos.openSettings")} onPress={picker.openSettings} />
+          )}
         </>
       ) : null}
     </View>
