@@ -7,7 +7,7 @@ Bản web của earnm vẫn dùng được khi mất mạng, giống app trên �
 - **Danh sách và thay đổi chưa gửi** (dự án, công việc, ý tưởng, nguyên liệu, sản phẩm, bản nháp, bình luận, ảnh, nhắc nhở, thông báo đã đọc, hồ sơ, giao diện, cùng hàng đợi thay đổi chưa gửi lên server): lưu trong **IndexedDB** của trình duyệt, cơ sở dữ liệu tên `earnm`. IndexedDB chứa được nhiều hơn localStorage (khoảng 5 MB) và không làm trang bị khựng mỗi lần lưu.
 - **Phiên đăng nhập, ngôn ngữ, lựa chọn tắt thông báo trên trình duyệt**: vẫn lưu trong localStorage như trước.
 - **Bản cũ lên bản mới**: dữ liệu bản cũ lưu trong localStorage được chuyển sang IndexedDB ở lần đọc đầu tiên, rồi xóa khỏi localStorage. Người dùng không phải làm gì.
-- **Khi trình duyệt không cho dùng IndexedDB** (một số chế độ duyệt riêng tư): earnm dùng localStorage như trước và vẫn chạy bình thường.
+- **Khi trình duyệt không cho dùng IndexedDB** (một số chế độ duyệt riêng tư): earnm dùng localStorage như trước và vẫn chạy bình thường. Trường hợp hiếm: IndexedDB lỗi hoặc đầy chỉ trong một lần mở, thì những gì lưu lúc đó nằm tạm ở localStorage và được chuyển lại vào IndexedDB khi đọc lần sau.
 
 Dữ liệu chỉ nằm trên trình duyệt đó. Đăng nhập trên máy hoặc trình duyệt khác thì earnm tải lại từ server.
 
