@@ -1,6 +1,5 @@
 # Lessons
 
-- [quality] Rate limiters must reserve in-flight attempts and must not trust X-Forwarded-For by default; both slipped past the first plan.
 - [quality] Two review rounds each produced opposite advice on the same test (real closed port is flaky vs injected fetch is weaker); decide test strategy for network failures in the plan so Review doesn't flip it.
 - [cost] Running two reviewers in parallel on one shared test database caused false test failures; run reviewers one after another, or give each its own test database.
 - [quality] A spec with more than one screen needs a navigation map (which move opens what, where back goes); listing screens alone produced replace-based navigation with no back or swipe-back.
@@ -30,3 +29,4 @@
 - [cost] A fresh worktree has no node_modules or .env: run npm ci in both apps and copy .env (docs/test-on-phone.md) before starting implementers, or the first tasks can't run tests.
 - [quality] Expo apps are edge-to-edge on Android, so Screen's KeyboardAvoidingView needs behavior=padding there too; an iOS-only behavior left inputs under the keyboard on Android.
 - [quality] A server-side copy of external files must give the copied row the same id as its storage path; mismatched ids let the orphan-cleanup path destroy a recorded photo's image.
+- [quality] Client validators for API replies (isX guards) must be checked against the real API response shape, e.g. Prisma Int ids are numbers; add a test using a verbatim API reply
