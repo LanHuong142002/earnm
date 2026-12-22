@@ -1,4 +1,4 @@
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
 
 import { createIdbStore, type LocalKv } from "./idbStore";
@@ -143,6 +143,23 @@ describe("createIdbStore", () => {
     // Once writes work again the value migrates.
     expect(await store.getJSON("q")).toBe(5);
     expect(data.has("q")).toBe(false);
+  });
+
+  it("writes to localStorage when an IndexedDB write fails, and reads that value back", async () => {
+    const factory = new IDBFactory();
+    const { data, local } = fakeLocal();
+    const store = createIdbStore({ indexedDB: factory, localStorage: local });
+    await store.setJSON("tasks.cache.v1", { v: 1 });
+    const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      await store.setJSON("tasks.cache.v1", { v: 2 });
+      expect(data.get("tasks.cache.v1")).toBe(JSON.stringify({ v: 2 }));
+      expect(await store.getJSON("tasks.cache.v1")).toEqual({ v: 2 });
+    } finally {
+      put.mockRestore();
+    }
   });
 
   it("uses localStorage like today when indexedDB is undefined", async () => {

@@ -136,7 +136,19 @@ export function createIdbStore(deps: IdbStoreDeps): KeyValueStore {
     setJSON(key, value) {
       return enqueue(async () => {
         const raw = JSON.stringify(value);
-        const res = await tx("readwrite", (s) => s.put(raw, key));
+        let res: Awaited<ReturnType<typeof tx>>;
+        try {
+          res = await tx("readwrite", (s) => s.put(raw, key));
+        } catch (e) {
+          // IndexedDB refused the write (e.g. full): keep it in localStorage, which reads as the newest copy.
+          if (!ls) throw e;
+          try {
+            ls.setItem(key, raw);
+          } catch {
+            throw e;
+          }
+          return;
+        }
         if (!res.usable) {
           ls?.setItem(key, raw);
           return;

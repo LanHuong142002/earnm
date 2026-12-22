@@ -90,8 +90,9 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  // Read-only, and it only picks light/dark, so it runs before the active-tab gate: the waiting screen needs
-  // the theme. Nothing here writes, and no data provider mounts until the gate lets this tab through.
+  // It only picks light/dark, so it runs before the active-tab gate: the waiting screen needs the theme. On the web
+  // it may move an old localStorage value into IndexedDB (a one-time upgrade step); no data provider mounts until
+  // the gate lets this tab through.
   // Apply the saved appearance before the first screen renders (the splash stays up until then).
   const [appearanceReady, setAppearanceReady] = useState(false);
   useEffect(() => {
