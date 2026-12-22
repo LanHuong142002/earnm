@@ -1,0 +1,158 @@
+import type { KeyValueStore } from "./storage";
+
+/** The slice of localStorage the store needs. Never list or clear: other keys belong to other modules. */
+export interface LocalKv {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface IdbStoreDeps {
+  indexedDB: IDBFactory | undefined | null;
+  localStorage: LocalKv | undefined | null;
+}
+
+const DB_NAME = "earnm";
+const DB_VERSION = 1;
+const STORE = "kv";
+
+function parse<T>(raw: string | null | undefined): T | null {
+  if (raw === null || raw === undefined) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function openDb(factory: IDBFactory): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    let req: IDBOpenDBRequest;
+    try {
+      req = factory.open(DB_NAME, DB_VERSION);
+    } catch (e) {
+      reject(e);
+      return;
+    }
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("indexedDB open failed"));
+    req.onblocked = () => reject(new Error("indexedDB open blocked"));
+  });
+}
+
+/** One transaction; resolves with the request result once the transaction has completed. */
+function runTx<R>(
+  db: IDBDatabase,
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<R>,
+): Promise<R> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, mode); // throws InvalidStateError if the connection closed
+    const req = fn(tx.objectStore(STORE));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = () => reject(tx.error ?? req.error ?? new Error("indexedDB transaction failed"));
+    tx.onabort = () => reject(tx.error ?? new Error("indexedDB transaction aborted"));
+  });
+}
+
+function isClosedError(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { name?: string }).name === "InvalidStateError";
+}
+
+/**
+ * Key-value store on IndexedDB (database `earnm`, object store `kv`, JSON strings as values).
+ * Keys still held in localStorage (written by AsyncStorage before) move in lazily on first read.
+ * If IndexedDB is missing or cannot open, every call uses localStorage as before.
+ */
+export function createIdbStore(deps: IdbStoreDeps): KeyValueStore {
+  const { indexedDB: factory, localStorage: ls } = deps;
+
+  let dbPromise: Promise<IDBDatabase | null> | null = null;
+  function getDb(fresh = false): Promise<IDBDatabase | null> {
+    if (!factory) return Promise.resolve(null);
+    if (!dbPromise || fresh) {
+      dbPromise = openDb(factory).then(
+        (db) => {
+          db.onclose = () => {
+            // The browser dropped the connection: open again on next use.
+            dbPromise = null;
+          };
+          db.onversionchange = () => {
+            db.close();
+            dbPromise = null;
+          };
+          return db;
+        },
+        () => null,
+      );
+    }
+    return dbPromise;
+  }
+
+  async function tx<R>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<R>) {
+    const db = await getDb();
+    if (!db) return { usable: false as const };
+    try {
+      return { usable: true as const, value: await runTx(db, mode, fn) };
+    } catch (e) {
+      if (!isClosedError(e)) throw e;
+      const again = await getDb(true);
+      if (!again) return { usable: false as const };
+      return { usable: true as const, value: await runTx(again, mode, fn) };
+    }
+  }
+
+  // Calls run one after another, so writes apply in call order and a read sees earlier writes.
+  let chain: Promise<unknown> = Promise.resolve();
+  function enqueue<R>(job: () => Promise<R>): Promise<R> {
+    const next = chain.then(job, job);
+    chain = next.catch(() => undefined);
+    return next;
+  }
+
+  return {
+    getJSON<T>(key: string) {
+      return enqueue(async () => {
+        // A localStorage copy is always the newest: every IndexedDB write removes it, so one that is still
+        // there was written by AsyncStorage before, or while IndexedDB was unavailable. Move it in.
+        const legacy = ls?.getItem(key) ?? null;
+        if (legacy !== null) {
+          try {
+            const moved = await tx("readwrite", (s) => s.put(legacy, key));
+            if (moved.usable) ls?.removeItem(key);
+          } catch {
+            // IndexedDB write failed: keep the localStorage copy.
+          }
+          return parse<T>(legacy);
+        }
+        const got = await tx<unknown>("readonly", (s) => s.get(key));
+        if (!got.usable) return null;
+        return typeof got.value === "string" ? parse<T>(got.value) : null;
+      });
+    },
+    setJSON(key, value) {
+      return enqueue(async () => {
+        const raw = JSON.stringify(value);
+        const res = await tx("readwrite", (s) => s.put(raw, key));
+        if (!res.usable) {
+          ls?.setItem(key, raw);
+          return;
+        }
+        ls?.removeItem(key);
+      });
+    },
+    remove(key) {
+      return enqueue(async () => {
+        const res = await tx("readwrite", (s) => s.delete(key));
+        if (!res.usable) {
+          ls?.removeItem(key);
+          return;
+        }
+        ls?.removeItem(key);
+      });
+    },
+  };
+}
