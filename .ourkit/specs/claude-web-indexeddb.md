@@ -16,7 +16,7 @@ The owner asked for every remaining web Feature without questions; this one was 
 1. On the web build, everything the app saves through its key-value store goes to IndexedDB: database `earnm`, one object store. That covers the caches, the sync queue, drafts, pending activity reads, profile, appearance and comment sort. The phone build is unchanged.
 2. A value reads back exactly as it does today. Values go through the same JSON round trip, and a stored value that can't be parsed reads as missing.
 3. Data saved by earlier web versions is kept. The first time a key is read and IndexedDB has nothing for it, the app moves the old value from localStorage into IndexedDB and removes it from localStorage. Writing or removing a key also removes any old localStorage copy, so an old value never comes back.
-4. If IndexedDB can't be used (not available, or it fails to open), the store falls back to localStorage as today, and the app keeps working.
+4. If IndexedDB can't be used (not available, or it fails or takes too long to open) in a browser that has never used it, the store falls back to localStorage as today, and the app keeps working. If this browser has used IndexedDB before, its data may still be there: for that page load, reads give nothing and saving fails (and is reported like any failed save), so nothing written elsewhere can later overwrite it. When IndexedDB refuses a write (for example when it is full), saving fails the way a full localStorage does today.
 5. Within one tab, writes to a key are applied in the order they were made, and a read after a write sees that write.
 6. The session token, user id, language choice, pending language sync and the browser-notification opt-out stay in localStorage, unchanged.
 7. At most one tab of earnm in the same browser profile runs the app at a time. The first tab runs it. Any other tab shows a screen saying earnm is open in another tab, with a button "Dùng ở tab này" / "Use here".
@@ -35,10 +35,10 @@ The owner asked for every remaining web Feature without questions; this one was 
 2. Unit tests show the migration:
    - an old localStorage value is returned, then found in IndexedDB and gone from localStorage;
    - a write or a remove clears the old localStorage copy, and a removed key does not come back from localStorage. (R3)
-3. Unit tests show that when IndexedDB is missing, or opening it fails, the store reads and writes localStorage, and the existing token-store keys are never touched by the new store. (R4, R6)
+3. Unit tests show that when IndexedDB is missing, or opening it fails or never answers, in a browser that never used it, the store reads and writes localStorage; that when it was used before, reads give nothing, writes reject and the IndexedDB data is intact on the next load; that a refused write rejects; and that the existing token-store keys are never touched by the new store. (R4, R6)
 4. In the web build, after signing in and opening a project:
    - IndexedDB `earnm` holds keys such as `projects.cache.v1` and `tasks.cache.v1`;
-   - localStorage holds only the session, language and notification keys;
+   - localStorage holds only the session, language and notification keys, plus the `earnm.idb.used` flag;
    - with the API stopped, a reload still shows the cached projects and tasks. (R1, R6)
 5. Upgrade: with cache values put in localStorage the way the previous build stored them, the new build shows that data while offline, and afterwards the values are in IndexedDB and gone from localStorage. (R3)
 6. Two tabs on the web build:

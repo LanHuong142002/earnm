@@ -20,6 +20,11 @@
       "id": 2,
       "decision": "One active tab via the Web Locks API: other tabs show 'open in another tab' with 'Use here' (steal), the old tab reloads, a waiting tab takes over when the active one closes; no guard without navigator.locks.",
       "why": "Makes two tabs unable to clobber the queue and caches without rewriting sync for cross-tab sharing."
+    },
+    {
+      "id": 3,
+      "decision": "Accept the takeover race: a write the old tab starts between 'Use here' stealing the lock and its freeze can still land and be overwritten by the new tab; no cooperative BroadcastChannel handover.",
+      "why": "The window is a single task and needs an edit at the exact moment of switching; repeats are safe (creates are idempotent by id, updates last-writer-wins), and a handover protocol would add timeouts and its own races."
     }
   ],
   "planApproval": "e668a5f4a389657477190cf6b6a20a9f0354f166a51df9f84069a442b9728b62",
@@ -33,5 +38,93 @@
     "3": {
       "status": "done"
     }
+  },
+  "review": {
+    "findings": [
+      {
+        "id": 1,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/app/_layout.tsx ~93 + sync/idbStore.ts getJSON: the appearance read runs before the tab gate and can migrate a leftover localStorage value (a write) in a waiting tab, so the comment 'nothing here writes' is wrong; with two tabs at upgrade time a stale appearance could overwrite a newer one (both reviewers). Comment corrected; only the light/dark choice, one-time upgrade step, not otherwise acted on.",
+        "resolved": true
+      },
+      {
+        "id": 2,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/sync/idbStore.ts setJSON: a non-closed IndexedDB error (e.g. quota) rejects without trying localStorage; callers that swallow it could lose a write (both reviewers). Fall back to localStorage, which reads as newest.",
+        "resolved": true
+      },
+      {
+        "id": 3,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/web/activeTab.ts takeover: the old tab keeps running until its reload, so writes already queued in its store can land after the new tab starts (sensitive review). Accepted as the plan's documented risk (same as an app killed mid-sync).",
+        "resolved": true
+      },
+      {
+        "id": 4,
+        "severity": "non-blocking",
+        "text": "apps/mobile/src/i18n/en.json: English button reads 'Use in this tab' but spec R7 says 'Use here' (reviewer).",
+        "resolved": true
+      },
+      {
+        "id": 5,
+        "severity": "blocking",
+        "text": "apps/mobile/src/web/activeTab.ts 43-46/74-79: after 'Use here' steals the lock the old tab keeps running until it unloads, so its pending store writes (queue snapshot, queue.ts:164) can overwrite what the new tab just loaded or queued, breaking AC7 (second sensitive review). Freeze the store before reloading. Duplicate sends are harmless: creates are idempotent by client id, updates LWW, deletes 404=applied.",
+        "resolved": true
+      },
+      {
+        "id": 6,
+        "severity": "non-blocking",
+        "text": "idbStore.ts: no timeout on indexedDB.open; an open that never answers (older Safari) hangs every call including the appearance read (second sensitive review). Race open against a timeout and fall back.",
+        "resolved": true
+      },
+      {
+        "id": 7,
+        "severity": "non-blocking",
+        "text": "idbStore.ts setJSON fallback can fill localStorage (shared with the session token) with big caches when IndexedDB is full; remove during a fallback session doesn't clear an older IndexedDB value, which returns when IndexedDB works again; reads retry a failing migration put each time (second sensitive review). Not acted on: needs IndexedDB full or failing in one session and working in another; noted in docs.",
+        "resolved": true
+      },
+      {
+        "id": 8,
+        "severity": "blocking",
+        "text": "apps/mobile/src/sync/idbStore.ts 90-96 (+156-157, 177-179, 146-150): an open timeout (or error) in a browser whose IndexedDB already holds data falls back to localStorage, reads queued changes as empty, and the localStorage copy written then reads as newest next load and overwrites the IndexedDB queue: changes lost (third sensitive review). Only fall back when IndexedDB was never used here (flag after first open); otherwise read nothing and drop writes for that page load.",
+        "resolved": true
+      },
+      {
+        "id": 9,
+        "severity": "non-blocking",
+        "text": "idbStore.ts / activeTab.ts: freeze is checked when a job starts, so a job already waiting in getDb when the tab loses the lock can still write; check frozen inside tx() before the transaction (third sensitive review).",
+        "resolved": true
+      },
+      {
+        "id": 10,
+        "severity": "blocking",
+        "text": "apps/mobile/src/sync/idbStore.ts 213/235: in broken mode setJSON/remove return as if saved, so the sync queue (queue.ts 213-223 relies on persist rejecting) reports offline edits as saved when nothing was stored; also mid-session after onclose + failed reopen (fourth sensitive review). Writes now reject.",
+        "resolved": true
+      },
+      {
+        "id": 11,
+        "severity": "blocking",
+        "text": "idbStore.ts 181-190 with 213/235: in broken mode getJSON still returns a localStorage copy (from the IndexedDB-full fallback or older data) while its writes/removes are dropped, so queued changes are re-sent and a removed key reads back (fourth sensitive review). Removed the full-IndexedDB localStorage fallback; broken mode reads nothing and leaves copies for a later load.",
+        "resolved": true
+      },
+      {
+        "id": 12,
+        "severity": "non-blocking",
+        "text": "idbStore.ts: earnm.idb.used is never cleared, so a browser whose IndexedDB breaks for good runs without offline storage from then on (fourth sensitive review). Noted in docs; no recovery added.",
+        "resolved": true
+      },
+      {
+        "id": 13,
+        "severity": "non-blocking",
+        "text": "activeTab.ts / ActiveTabGate.web.tsx: freeze() runs only after the old tab's lock request rejects, so a transaction it starts between the steal and that moment can still commit and be overwritten by the new tab (fourth sensitive review). Accepted, Decision Log.",
+        "resolved": true
+      },
+      {
+        "id": 14,
+        "severity": "non-blocking",
+        "text": "idbStore.ts: new localStorage key earnm.idb.used isn't in the spec or docs; AC4 says localStorage holds only session, language and notification keys (fourth sensitive review). Listed in docs and QA notes.",
+        "resolved": true
+      }
+    ]
   }
 }
