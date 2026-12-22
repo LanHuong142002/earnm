@@ -21,6 +21,7 @@ try {
 
 const prisma = createPrismaClient(config.databaseUrl);
 const pushSender = createExpoSender({ accessToken: config.expoAccessToken });
+const webPushSender = config.webPush ? createWebPushSender(config.webPush) : null;
 const now = () => new Date();
 const app = createApp({
   prisma,
@@ -32,11 +33,11 @@ const app = createApp({
   inviteCodeKey: config.inviteCodeKey,
   photoStore: config.cloudinary ? createCloudinaryStore(config.cloudinary) : null,
   pushSender,
-  webPushSender: config.webPush ? createWebPushSender(config.webPush) : null,
+  webPushSender,
   webPushPublicKey: config.webPush?.publicKey ?? null,
   activityScheduler: pushSender
     ? createTimerScheduler(async () => {
-        await flushActivity({ prisma, sender: pushSender, now: now() });
+        await flushActivity({ prisma, sender: pushSender, webSender: webPushSender, now: now() });
         return { nextDueAt: await nextActivityDueAt(prisma) };
       }, now)
     : null,

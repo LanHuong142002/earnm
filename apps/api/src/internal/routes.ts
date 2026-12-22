@@ -4,7 +4,9 @@ import type { PrismaClient } from "../../generated/prisma/client.js";
 import { AppError } from "../http/errors.js";
 import { runCatchUp } from "../push/catchUp.js";
 import { flushActivity } from "../push/activity.js";
+import { runWebCatchUp } from "../push/webCatchUp.js";
 import type { PushSender } from "../push/sender.js";
+import type { WebPushSender } from "../push/webSender.js";
 
 const ACTIVITY_KEEP_MS = 30 * 86_400_000;
 
@@ -38,6 +40,8 @@ export function createInternalRouter(deps: {
   /** With both, each tick sends the reminders that came due. Without, a tick does nothing and never touches the database. */
   prisma?: PrismaClient;
   pushSender?: PushSender | null;
+  /** With one, each tick also pushes reminders and activity to people's browsers. */
+  webPushSender?: WebPushSender | null;
   now?: () => Date;
 }): Router {
   const router = Router();
@@ -45,6 +49,7 @@ export function createInternalRouter(deps: {
 
   router.post("/tick", async (_req, res, next) => {
     const { prisma, pushSender } = deps;
+    const webPushSender = deps.webPushSender ?? null;
     const now = (deps.now ?? (() => new Date()))();
     // Reminders, activity pushes and cleanup are independent: each runs even if another fails.
     // A reminder or activity failure is still reported (500) once everything has had its turn;
@@ -58,9 +63,17 @@ export function createInternalRouter(deps: {
         failure ??= err;
       }
       try {
-        await flushActivity({ prisma, sender: pushSender, now });
+        await flushActivity({ prisma, sender: pushSender, webSender: webPushSender, now });
       } catch (err) {
         console.error("activity: flush failed", err instanceof Error ? err.name : "unknown");
+        failure ??= err;
+      }
+    }
+    if (prisma && webPushSender) {
+      try {
+        await runWebCatchUp({ prisma, sender: webPushSender, now });
+      } catch (err) {
+        console.error("reminders: browser catch-up failed", err instanceof Error ? err.name : "unknown");
         failure ??= err;
       }
     }

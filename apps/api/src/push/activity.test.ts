@@ -7,6 +7,7 @@ import { addMember, createSignedInUser, prisma, useTestApp } from "../test/helpe
 import { flushActivity, nextActivityDueAt } from "./activity.js";
 import { runCatchUp } from "./catchUp.js";
 import { createFakeSender } from "./sender.js";
+import { createFakeWebSender } from "./webSender.js";
 
 const SECRET = "test-only-fake-internal-secret-0123456789abcdef";
 const T0 = new Date("2026-01-01T00:00:00Z");
@@ -429,5 +430,111 @@ describe("flushActivity", () => {
     await runCatchUp({ prisma, sender, now: new Date("2026-01-01T02:05:00Z") });
     expect(sender.sent.map((m) => m.to)).toEqual(["ExponentPushToken[alice]"]);
     expect(sender.sent[0]!.title).toBe("Đặt cọc");
+  });
+
+  describe("browsers", () => {
+    async function subscribe(userId: string, name: string) {
+      const endpoint = `https://push.example/${name}`;
+      await prisma.webPushSubscription.create({ data: { endpoint, userId, p256dh: "p", auth: "a" } });
+      return endpoint;
+    }
+
+    it("sends the same message to the person's browsers as to their phones, with a one day TTL", async () => {
+      const w = await world();
+      const endpoint = await subscribe(w.alice.id, "alice");
+      await record(w, "assigned");
+      const sender = createFakeSender();
+      const webSender = createFakeWebSender();
+      const summary = await flushActivity({ prisma, sender, webSender, now: at(60) });
+      expect(summary.sent).toBe(1);
+      expect(sender.sent).toHaveLength(1);
+      expect(webSender.sent).toHaveLength(1);
+      const item = webSender.sent[0]!;
+      expect(item.subscription).toEqual({ endpoint, keys: { p256dh: "p", auth: "a" } });
+      expect(item.ttlSeconds).toBe(86_400);
+      const payload = JSON.parse(item.payload);
+      expect(payload.title).toBe(sender.sent[0]!.title);
+      expect(payload.body).toBe(sender.sent[0]!.body);
+      expect(payload.url).toBe(`/projects/${w.project.id}/tasks/${w.task.id}`);
+      expect(payload.data.kind).toBe("activity");
+    });
+
+    it("reaches a person who only has a browser (no device token)", async () => {
+      const w = await world();
+      await prisma.devicePushToken.deleteMany({});
+      await subscribe(w.alice.id, "alice");
+      await record(w, "assigned");
+      const sender = createFakeSender();
+      const webSender = createFakeWebSender();
+      expect((await flushActivity({ prisma, sender, webSender, now: at(60) })).sent).toBe(1);
+      expect(sender.sent).toHaveLength(0);
+      expect(webSender.sent).toHaveLength(1);
+      expect(await states()).toEqual(["sent"]);
+    });
+
+    it("works with a web sender only", async () => {
+      const w = await world();
+      await subscribe(w.alice.id, "alice");
+      await record(w, "assigned");
+      const webSender = createFakeWebSender();
+      expect((await flushActivity({ prisma, sender: null, webSender, now: at(60) })).sent).toBe(1);
+      expect(webSender.sent).toHaveLength(1);
+    });
+
+    it("counts a browser delivery when the phone fails, and a phone delivery when the browser fails", async () => {
+      const w = await world();
+      const endpoint = await subscribe(w.alice.id, "alice");
+      await record(w, "assigned");
+      const webSender = createFakeWebSender();
+      const failingPhone = { send: async () => { throw new Error("down"); } };
+      expect((await flushActivity({ prisma, sender: failingPhone, webSender, now: at(60) })).sent).toBe(1);
+
+      clock.set(at(100));
+      await record(w, "done");
+      webSender.failing.add(endpoint);
+      expect((await flushActivity({ prisma, sender: createFakeSender(), webSender, now: at(160) })).sent).toBe(1);
+    });
+
+    it("retries when neither channel delivered", async () => {
+      const w = await world();
+      const endpoint = await subscribe(w.alice.id, "alice");
+      await record(w, "assigned");
+      const webSender = createFakeWebSender();
+      webSender.failing.add(endpoint);
+      const failingPhone = { send: async () => { throw new Error("down"); } };
+      expect((await flushActivity({ prisma, sender: failingPhone, webSender, now: at(60) })).sent).toBe(0);
+      expect(await states()).toEqual(["pending"]);
+      webSender.failing.clear();
+      expect((await flushActivity({ prisma, sender: failingPhone, webSender, now: at(200) })).sent).toBe(1);
+    });
+
+    it("deletes browser subscriptions the push service says are gone", async () => {
+      const w = await world();
+      const gone = await subscribe(w.alice.id, "gone");
+      const kept = await subscribe(w.alice.id, "kept");
+      await record(w, "assigned");
+      const webSender = createFakeWebSender([gone]);
+      await flushActivity({ prisma, sender: createFakeSender(), webSender, now: at(60) });
+      expect((await prisma.webPushSubscription.findMany()).map((s) => s.endpoint)).toEqual([kept]);
+    });
+
+    it("sends nothing to browsers of someone who muted the type", async () => {
+      const w = await world();
+      await subscribe(w.alice.id, "alice");
+      await prisma.notificationTypeMute.create({ data: { userId: w.alice.id, type: "assigned" } });
+      await record(w, "assigned");
+      const webSender = createFakeWebSender();
+      await flushActivity({ prisma, sender: createFakeSender(), webSender, now: at(60) });
+      expect(webSender.sent).toHaveLength(0);
+      expect(await states()).toEqual(["muted"]);
+    });
+
+    it("drops the rows when the person has neither a device nor a browser", async () => {
+      const w = await world();
+      await prisma.devicePushToken.deleteMany({});
+      await record(w, "assigned");
+      await flushActivity({ prisma, sender: createFakeSender(), webSender: createFakeWebSender(), now: at(60) });
+      expect(await states()).toEqual(["dropped"]);
+    });
   });
 });

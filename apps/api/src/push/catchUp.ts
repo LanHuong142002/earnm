@@ -2,41 +2,18 @@ import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { occurrencesBetween } from "../reminders/occurrences.js";
 import { latestRemindWithComments } from "../reminders/remindWithComments.js";
 import { deliverPushes } from "./deliver.js";
+import { commentLine, reminderBody, type Language } from "./reminderText.js";
 import type { PushMessage, PushSender } from "./sender.js";
 
 /** How far back a tick looks for occurrences it may have missed. */
 export const CATCH_UP_WINDOW_MS = 15 * 60_000;
-const MAX_COMMENT_LINE_LENGTH = 100;
 /** A claim not yet delivered is retried after this long, until it is an hour old. */
-const RETRY_AFTER_MS = 2 * 60_000;
-const RETRY_UNTIL_MS = 60 * 60_000;
+export const RETRY_AFTER_MS = 2 * 60_000;
+export const RETRY_UNTIL_MS = 60 * 60_000;
 export const MAX_ATTEMPTS = 3;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 /** Advisory lock key of the tick: a second tick running at the same time returns at once. */
 export const TICK_LOCK_KEY = 1_010_001;
-
-type Language = "vi" | "en";
-
-const WEEKDAYS: Record<Language, string[]> = {
-  vi: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
-  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-};
-const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** `T6, 14/11 · 14:30` (vi) or `Fri, 14 Nov · 14:30` (en); the time is left out when there is none. */
-function formatDue(dueDate: Date, dueTime: string | null, lang: Language): string {
-  const d = dueDate.getUTCDate();
-  const m = dueDate.getUTCMonth();
-  const weekday = WEEKDAYS[lang][dueDate.getUTCDay()];
-  const day = lang === "vi" ? `${d}/${m + 1}` : `${d} ${MONTHS_EN[m]}`;
-  const base = `${weekday}, ${day}`;
-  return dueTime === null ? base : `${base} · ${dueTime}`;
-}
-
-function cut(line: string): string {
-  const chars = Array.from(line.replace(/\s+/g, " ").trim());
-  return chars.length <= MAX_COMMENT_LINE_LENGTH ? chars.join("") : `${chars.slice(0, MAX_COMMENT_LINE_LENGTH - 1).join("")}…`;
-}
 
 function toDay(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -167,7 +144,7 @@ async function sendDue(prisma: PrismaClient, sender: PushSender, from: Date, now
     if (occurrences.length === 0 && retries.length === 0) continue;
 
     const version = Math.max(reminder.changedAt.getTime(), commentVersion.get(reminder.taskId) ?? 0);
-    const commentLines = (latest.get(reminder.taskId) ?? []).map((c) => cut(c.author ? `${c.author}: ${c.text}` : c.text));
+    const commentLines = (latest.get(reminder.taskId) ?? []).map(commentLine);
     const { task } = reminder;
 
     for (const { user } of reminder.recipients) {
@@ -177,10 +154,7 @@ async function sendDue(prisma: PrismaClient, sender: PushSender, from: Date, now
       );
       if (!outOfDate) continue;
       const lang: Language = user.language === "en" ? "en" : "vi";
-      const head = task.dueDate
-        ? `${formatDue(task.dueDate, task.dueTime, lang)} · ${task.project.name}`
-        : task.project.name;
-      const body = [head, ...commentLines].join("\n");
+      const body = reminderBody(lang, task, commentLines);
 
       const toSend: Date[] = [];
       for (const occurrenceAt of occurrences) {

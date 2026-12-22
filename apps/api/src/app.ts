@@ -151,6 +151,7 @@ export function createApp(deps: AppDeps): Express {
       ...(deps.internalSecret !== undefined ? { internalSecret: deps.internalSecret } : {}),
       prisma: deps.prisma,
       pushSender: deps.pushSender ?? null,
+      webPushSender: deps.webPushSender ?? null,
       now: deps.now,
     }),
   );
