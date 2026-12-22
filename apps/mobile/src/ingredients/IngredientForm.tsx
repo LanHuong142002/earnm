@@ -1,12 +1,13 @@
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { Switch, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { formatUnitCost, type Currency } from "../lib/currency";
 import { useTheme } from "../theme/useTheme";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { Switch } from "../ui/Switch";
 import { Enter } from "../ui/Enter";
 import { ErrorText } from "../ui/ErrorText";
 import { Screen } from "../ui/Screen";

@@ -120,7 +120,9 @@ export default function IdeaDetailsScreen() {
                 >
                   {/* "Đã chọn" keeps its check (spec R21); the others are plain text. */}
                   {idea.status === "accepted" ? (
-                    <StatusPill status={idea.status} />
+                    <View>
+                      <StatusPill status={idea.status} />
+                    </View>
                   ) : (
                     <Text style={[typography.bodyStrong, { color: colors.accentStrong }]}>{statusName}</Text>
                   )}

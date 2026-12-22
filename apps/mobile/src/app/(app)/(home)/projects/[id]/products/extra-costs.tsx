@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Alert } from "../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
@@ -20,6 +20,7 @@ import type { ExtraCost } from "../../../../../../products/types";
 import { EXTRA_NAME_MAX } from "../../../../../../products/view";
 import { useTheme } from "../../../../../../theme/useTheme";
 import { Card } from "../../../../../../ui/Card";
+import { Switch } from "../../../../../../ui/Switch";
 import { Enter } from "../../../../../../ui/Enter";
 import { PressableScale } from "../../../../../../ui/PressableScale";
 import { Screen } from "../../../../../../ui/Screen";

@@ -60,7 +60,9 @@ export function IdeaRow({
       >
         <Text style={[typography.bodyStrong, { color: colors.text }]}>{idea.title}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[0] + 2 }}>
-          <StatusPill status={idea.status} />
+          <View>
+            <StatusPill status={idea.status} />
+          </View>
           <LabelChips labels={resolveLabels(idea.labelIds, labels)} />
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing[1] + 2 }}>
