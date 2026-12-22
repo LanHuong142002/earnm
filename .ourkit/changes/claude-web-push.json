@@ -1,0 +1,16 @@
+{
+  "tier": "feature",
+  "tierReason": "Browser push for reminders and activity: new subscription endpoints (auth, public API), new tables (schema), VAPID secrets; owner said do it without asking (2026-12-22).",
+  "sensitiveAreas": [
+    "auth",
+    "public-api",
+    "schema"
+  ],
+  "notSensitiveReason": null,
+  "mockup": {
+    "needed": false,
+    "reason": "Owner said build without asking (2026-12-22); one small Account section in the existing style."
+  },
+  "mockupApproval": null,
+  "planApproval": "65e8663713e17bc7fd84c892a9340ae8eedceea83d75cfa69a0eb8198e17957a"
+}
