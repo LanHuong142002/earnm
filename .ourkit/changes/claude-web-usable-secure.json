@@ -1,0 +1,16 @@
+{
+  "tier": "feature",
+  "tierReason": "Makes the app work safely on the web: CORS and security headers on the public API, a web token store and a 30-day cap on web sessions (auth, schema), and a new static site deploy; user confirmed Feature",
+  "sensitiveAreas": [
+    "auth",
+    "public-api",
+    "schema"
+  ],
+  "notSensitiveReason": null,
+  "mockup": {
+    "needed": false,
+    "reason": "Owner waived visual review on 2026-12-22 (build, ship, merge without asking); visible changes reuse existing phone UI patterns: web dialogs mirror the native alerts, date inputs are the browser's own, the invite code card reuses Card + Button"
+  },
+  "mockupApproval": null,
+  "planApproval": "12f335e1b8e447b24e6e2f56bb0d64b8778172509d69d01009136e8d04d08fa9"
+}

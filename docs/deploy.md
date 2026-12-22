@@ -149,3 +149,13 @@ Lưu ý quan trọng:
 - Migration đã áp dụng thì **không được rollback**. Nếu migration chạy xong nhưng server sau đó không lên được, Render vẫn giữ code cũ chạy trên schema MỚI.
 - Vì vậy mọi migration phải tương thích ngược với phiên bản code trước đó: thêm trước (cột, bảng mới), còn xóa hoặc đổi tên thì làm ở một lần deploy sau, khi code cũ không còn dùng nữa.
 - Migration chạy ở mỗi lần start/restart (lệnh start có `npm run db:deploy`). Nếu Neon không truy cập được lúc đó, service không khởi động được.
+
+## 12. Web (Render Static Site)
+
+`render.yaml` khai báo thêm static site `earnm-web` (miễn phí, build từ `main`, trỏ tới API production, rewrite mọi đường dẫn về `index.html`, gửi security header kèm CSP). Không có secret nào trong file.
+
+1. Trong Render, mở Blueprint đã tạo ở bước 3 và bấm **Sync** (hoặc tạo mới theo bước 3 nếu chưa có). Render tạo thêm service `earnm-web`. Nếu Render hỏi `WEB_ORIGINS` cho `earnm-api`, nhập luôn giá trị ở bước 2.
+2. Mở `earnm-web`, copy URL của site (mặc định `https://earnm-web.onrender.com`). Nếu Render cấp URL khác, dùng URL đó.
+3. Mở `earnm-api`, tab **Environment**, đặt `WEB_ORIGINS=https://earnm-web.onrender.com` (nhiều origin thì ngăn cách bằng dấu phẩy, không có dấu `/` ở cuối). Lưu và **Manual Deploy** (hoặc để service khởi động lại) để API nhận giá trị mới. Thiếu bước này trình duyệt sẽ chặn mọi request từ web tới API (CORS).
+4. Từ giờ site tự build lại ở mỗi lần merge vào `main`. `EXPO_PUBLIC_API_URL` và CSP `connect-src` trong `render.yaml` đang là `https://earnm-api.onrender.com`; nếu API đổi URL thì sửa cả hai chỗ.
+5. Kiểm tra: mở URL của `earnm-web`, đăng nhập bằng tài khoản có sẵn. Request đầu tiên có thể chậm tới khoảng một phút nếu API đang ngủ (free plan). Mở thẳng một đường dẫn con (ví dụ `/sign-in`) rồi tải lại trang phải vẫn vào app, không ra 404.
