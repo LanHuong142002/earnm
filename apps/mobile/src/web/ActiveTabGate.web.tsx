@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { getLanguageChoice } from "../auth/token-store";
+import { applyLanguage, resolveLanguage } from "../i18n";
 import { useTheme } from "../theme/useTheme";
 import { Button } from "../ui/Button";
 import { Screen } from "../ui/Screen";
@@ -26,6 +28,14 @@ export function ActiveTabGate({ children }: { children: ReactNode }) {
     created.start(setState);
     return () => created.stop();
   }, []);
+
+  // A waiting tab never mounts AuthProvider, which applies the saved language: apply it here (a read only).
+  useEffect(() => {
+    if (state !== "waiting") return;
+    void getLanguageChoice()
+      .then((choice) => applyLanguage(resolveLanguage(choice)))
+      .catch(() => undefined);
+  }, [state]);
 
   if (state === "checking") return null;
   if (state === "active") return <>{children}</>;
