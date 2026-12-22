@@ -24,6 +24,7 @@ import { TasksProvider } from "../tasks/TasksProvider";
 import { readAppearance, schemeOverride } from "../theme/appearance";
 import { createReturnTracker, postSignInTarget } from "../navigation/returnTo";
 import { DialogHost } from "../ui/DialogHost";
+import { ActiveTabGate } from "../web/ActiveTabGate";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -89,6 +90,8 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
+  // Read-only, and it only picks light/dark, so it runs before the active-tab gate: the waiting screen needs
+  // the theme. Nothing here writes, and no data provider mounts until the gate lets this tab through.
   // Apply the saved appearance before the first screen renders (the splash stays up until then).
   const [appearanceReady, setAppearanceReady] = useState(false);
   useEffect(() => {
@@ -109,24 +112,26 @@ export default function RootLayout() {
 
   return (
     <I18nextProvider i18n={i18n}>
-      <AuthProvider>
-        <ActivityProvider>
-          <ProjectsProvider>
-            <TasksProvider>
-              <IdeasProvider>
-                <IngredientsProvider>
-                  <ProductsProvider>
-                    <DraftsProvider>
-                      <RootNavigator />
-                      <DialogHost />
-                    </DraftsProvider>
-                  </ProductsProvider>
-                </IngredientsProvider>
-              </IdeasProvider>
-            </TasksProvider>
-          </ProjectsProvider>
-        </ActivityProvider>
-      </AuthProvider>
+      <ActiveTabGate>
+        <AuthProvider>
+          <ActivityProvider>
+            <ProjectsProvider>
+              <TasksProvider>
+                <IdeasProvider>
+                  <IngredientsProvider>
+                    <ProductsProvider>
+                      <DraftsProvider>
+                        <RootNavigator />
+                        <DialogHost />
+                      </DraftsProvider>
+                    </ProductsProvider>
+                  </IngredientsProvider>
+                </IdeasProvider>
+              </TasksProvider>
+            </ProjectsProvider>
+          </ActivityProvider>
+        </AuthProvider>
+      </ActiveTabGate>
     </I18nextProvider>
   );
 }
