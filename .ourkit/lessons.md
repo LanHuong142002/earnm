@@ -1,6 +1,5 @@
 # Lessons
 
-- [quality] When a provider calls a tested pure decision function, make it act on every field the function returns; a tested cacheStep.show was ignored and leaked another account's projects.
 - [quality] A spec that lets someone remove a member must say what that person loses besides membership (codes, links or tokens they saw); a removed Owner rejoining with their own invites was only caught in the third review round.
 - [quality] Start phone QA of a branch with npm run dev:phone from that checkout; Expo on the default .env talks to Render (main), so new routes 404 and new UI silently hides.
 - [cost] The dev database is in us-east-2 (~226ms per query from here), so lock-heavy endpoints take 1-2s in dev; measure before treating that as a code problem.
@@ -30,3 +29,4 @@
 - [quality] npm run db:migrate targets the shared development DB in apps/api/.env (a Neon project), not the local test DB; tell implementers so they don't mistake it for production, and say in the PR that the migration was applied there.
 - [quality] A server that POSTs to a URL users register (Web Push endpoints, webhooks) needs a host allowlist checked on save and before each send; the first web push build accepted any https URL (SSRF).
 - [cost] Don't start a full test gate while an implementer may be writing red tests in the same worktree: the gate picks them up and reports bogus failures.
+- [quality] A storage fallback must never write a copy that later outranks the primary store: a fallback/retry that reads empty and then writes (queue, drafts) erases stored data; when the primary store holds data but is unreachable, read nothing and reject writes for the whole page load.

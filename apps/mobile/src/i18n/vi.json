@@ -1,4 +1,9 @@
 {
+  "activeTab": {
+    "title": "earnm đang mở ở tab khác",
+    "body": "Mỗi lúc chỉ dùng earnm ở một tab để không mất thay đổi. Dùng ở tab này thì tab kia sẽ dừng.",
+    "useHere": "Dùng ở tab này"
+  },
   "common": {
     "appName": "earnm",
     "loading": "Đang tải",

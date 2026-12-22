@@ -1,4 +1,9 @@
 {
+  "activeTab": {
+    "title": "earnm is open in another tab",
+    "body": "Use earnm in one tab at a time so no changes are lost. Using it here stops the other tab.",
+    "useHere": "Use here"
+  },
   "common": {
     "appName": "earnm",
     "loading": "Loading",
