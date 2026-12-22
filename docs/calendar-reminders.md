@@ -21,14 +21,14 @@ Sau đó, khi quay lại trang, bạn sẽ thấy dòng "Bật từ ngày ..." c
 
 Cách nhanh nhất: trên iPhone, mở earnm trên Safari, vào **Tài khoản**, bấm **Thêm vào Lịch Apple** (Add to Apple Calendar).
 
-Hoặc làm thủ công: vào **Cài đặt** → **Lịch** → **Tài khoản** → **Thêm tài khoản** → **Thêm lịch đăng ký**, rồi dán link vào.
+Hoặc làm thủ công: vào **Cài đặt** → **Lịch** (iOS mới: **Cài đặt** → **Ứng dụng** → **Lịch**) → **Tài khoản lịch** → **Thêm tài khoản** → **Khác** → **Thêm lịch đăng ký**, rồi dán link vào.
 
 ## Thêm vào Android (qua Google Calendar)
 
 Ứng dụng Google Calendar trên điện thoại không nhận link trực tiếp, nên hãy làm như sau:
 
 1. Trên máy tính hoặc trình duyệt, mở earnm, vào **Tài khoản** và bấm **Thêm vào Google Calendar** (Add to Google Calendar). Đăng nhập Google nếu được hỏi và xác nhận thêm lịch.
-2. Mở ứng dụng **Google Calendar** trên điện thoại, vào phần cài đặt của lịch earnm và bật **đồng bộ** và **thông báo** cho lịch đó.
+2. Mở ứng dụng **Google Calendar** trên điện thoại, vào phần cài đặt của lịch earnm và bật **đồng bộ**, và **thông báo** nếu có. Google Calendar có thể không đổ chuông cho lịch đăng ký từ link; nếu vậy, dùng thông báo trình duyệt của earnm (bật trong **Tài khoản**) hoặc app earnm trên điện thoại.
 
 ## Dùng trên máy tính
 
