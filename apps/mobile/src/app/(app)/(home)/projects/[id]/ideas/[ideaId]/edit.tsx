@@ -8,6 +8,7 @@ import { ideaFormFromIdea } from "../../../../../../../ideas/formState";
 import { IdeaForm } from "../../../../../../../ideas/IdeaForm";
 import { useIdeas } from "../../../../../../../ideas/IdeasProvider";
 import { useIdeaScreen } from "../../../../../../../ideas/useIdeaScreen";
+import { goBack } from "../../../../../../../navigation/goBack";
 import { PhotosSection } from "../../../../../../../tasks/photos/PhotosSection";
 import { useTasks } from "../../../../../../../tasks/TasksProvider";
 import { Button } from "../../../../../../../ui/Button";
@@ -24,8 +25,8 @@ export default function EditIdeaScreen() {
 
   // Someone who may not edit has no business here (a deep link, or their role changed): back to the idea.
   useEffect(() => {
-    if (view === "ready" && !canEdit && !deleting) router.back();
-  }, [view, canEdit, deleting, router]);
+    if (view === "ready" && !canEdit && !deleting) goBack(router, { pathname: "/projects/[id]/ideas/[ideaId]", params: { id, ideaId } });
+  }, [view, canEdit, deleting, router, id, ideaId]);
 
   // While deleting, the idea vanishes from the list; don't redirect before we navigate.
   if (deleting) return null;
@@ -52,7 +53,7 @@ export default function EditIdeaScreen() {
       onSubmit={async (_form, changed) => {
         const result = await update(project.id, idea.id, changed);
         // Back to the idea the form was opened from.
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]/ideas/[ideaId]", params: { id, ideaId } });
         return result;
       }}
     />

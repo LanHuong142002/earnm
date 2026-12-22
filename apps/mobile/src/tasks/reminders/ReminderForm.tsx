@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { goBack } from "../../navigation/goBack";
 import { Alert } from "../../ui/alert";
 import { useTranslation } from "react-i18next";
 
@@ -91,13 +92,13 @@ export function ReminderForm({ projectId, taskId, reminderId }: { projectId: str
       const result = reminderId !== undefined ? await reminders.edit(reminderId, opened, form) : await reminders.add(form);
       if (!result.ok) {
         if (result.reason === "limit") setSaveError(t("tasks.errors.reminderLimit"));
-        else if (result.reason === "not_found") router.back();
+        else if (result.reason === "not_found") goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id: projectId, taskId } });
         else setSaveError(t("errors.generic"));
         return;
       }
       // Back to the task. The first time, the explanation sheet opens over it before iOS asks (R15).
       const ask = shouldAskAfterSave(await permissionState().catch(() => "granted" as const));
-      router.back();
+      goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id: projectId, taskId } });
       if (ask) router.push({ pathname: "/projects/[id]/tasks/[taskId]/reminders/permission", params: { id: projectId, taskId } });
     } finally {
       inFlight.current = false;
@@ -114,7 +115,7 @@ export function ReminderForm({ projectId, taskId, reminderId }: { projectId: str
         text: t("tasks.reminders.deleteConfirm"),
         style: "destructive",
         onPress: () => {
-          void reminders.remove(reminderId).then(() => router.back());
+          void reminders.remove(reminderId).then(() => goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id: projectId, taskId } }));
         },
       },
     ]);

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { emptyIdeaForm, inputFromIdeaForm } from "../../../../../../ideas/formState";
 import { IdeaForm } from "../../../../../../ideas/IdeaForm";
 import { useIdeas } from "../../../../../../ideas/IdeasProvider";
+import { goBack } from "../../../../../../navigation/goBack";
 import { useGoToProjectList } from "../../../../../../projects/useProjectNav";
 import { useProjects } from "../../../../../../projects/ProjectsProvider";
 import { projectView } from "../../../../../../projects/routing";
@@ -49,7 +50,7 @@ export default function NewIdeaScreen() {
       onSubmit={async (form) => {
         const result = await create(project.id, inputFromIdeaForm(form));
         // Back to the list the form was opened from; the filled-in form isn't left in the history.
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]/ideas", params: { id } });
         return result;
       }}
     />

@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { goBack } from "../../../../../../../navigation/goBack";
 import { editFromForm, formFromTask } from "../../../../../../../tasks/formState";
 import { TaskForm } from "../../../../../../../tasks/TaskForm";
 import { useTasks } from "../../../../../../../tasks/TasksProvider";
@@ -43,7 +44,7 @@ export default function EditTaskScreen() {
       onSubmit={async (form, opened) => {
         // Only what the person changed since the form opened; the rest may have been refreshed meanwhile.
         const result = await update(project.id, task.id, editFromForm(opened, form));
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]/tasks/[taskId]", params: { id, taskId } });
         return result;
       }}
       extra={canDelete ? <Button label={t("tasks.deleteButton")} variant="danger" onPress={confirmDelete} /> : null}

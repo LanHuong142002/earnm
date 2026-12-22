@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { goBack } from "../../../../../../../navigation/goBack";
 import { OfflineNote } from "../../../../../../../projects/OfflineNote";
 import { LabelChip } from "../../../../../../../tasks/LabelChip";
 import { canDeleteLabel } from "../../../../../../../tasks/permissions";
@@ -21,7 +22,7 @@ export default function LabelsScreen() {
   const { colors, typography, spacing, layout, iconSize } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { project, ready, labels, role, gone, focused, router } = useLabelScreen(id);
-  useCloseWhenGone(gone, focused, null, () => router.back());
+  useCloseWhenGone(gone, focused, null, () => goBack(router, { pathname: "/projects/[id]/tasks", params: { id } }));
 
   if (!project || !ready) return <Screen edges={[]}>{null}</Screen>;
 

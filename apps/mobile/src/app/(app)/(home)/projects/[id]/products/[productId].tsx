@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { goBack } from "../../../../../../navigation/goBack";
 import { Alert } from "../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
@@ -139,7 +140,7 @@ export default function ProductScreen() {
         onPress: () => {
           setLeaving(true);
           void products.remove(project.id, product.id);
-          router.back();
+          goBack(router, { pathname: "/projects/[id]/products", params: { id } });
         },
       },
     ]);

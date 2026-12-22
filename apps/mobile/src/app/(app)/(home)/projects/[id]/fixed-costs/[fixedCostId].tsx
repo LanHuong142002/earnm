@@ -1,6 +1,7 @@
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { goBack } from "../../../../../../navigation/goBack";
 import { Alert } from "../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
@@ -69,7 +70,7 @@ export default function EditFixedCostScreen() {
         style: "destructive",
         onPress: () => {
           void deleteFixedCost(project.id, first.id);
-          router.back();
+          goBack(router, { pathname: "/projects/[id]/fixed-costs", params: { id } });
         },
       },
     ]);
@@ -92,7 +93,7 @@ export default function EditFixedCostScreen() {
             amount: values.amount,
             ...(values.kind === "oneTime" ? { months: values.months } : {}),
           });
-          if (result.ok) router.back();
+          if (result.ok) goBack(router, { pathname: "/projects/[id]/fixed-costs", params: { id } });
           return result.ok;
         }}
       />

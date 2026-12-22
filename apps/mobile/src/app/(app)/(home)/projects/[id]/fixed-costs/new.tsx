@@ -2,6 +2,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
 
+import { goBack } from "../../../../../../navigation/goBack";
 import { FixedCostForm } from "../../../../../../products/FixedCostScreenForm";
 import { useProducts } from "../../../../../../products/ProductsProvider";
 import { useGoToProjectList } from "../../../../../../projects/useProjectNav";
@@ -36,7 +37,7 @@ export default function NewFixedCostScreen() {
       cups={expectedCupsFor(project.id)}
       onSubmit={async (values) => {
         const result = await addFixedCost(project.id, values);
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]/fixed-costs", params: { id } });
         return result.ok;
       }}
     />

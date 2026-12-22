@@ -8,6 +8,7 @@ import { useActivity } from "../../../activity/ActivityProvider";
 import type { ActivityItem } from "../../../activity/api";
 import { activityIcon, metaLine, rowText, sectionsOf, type Translate } from "../../../activity/format";
 import { useOpenActivity } from "../../../activity/useOpenActivity";
+import { goBack } from "../../../navigation/goBack";
 import { useTheme } from "../../../theme/useTheme";
 import { Button } from "../../../ui/Button";
 import { ErrorText } from "../../../ui/ErrorText";
@@ -154,7 +155,7 @@ export default function ActivityScreen() {
       sections: sectionsOf(items, at).map((s) => ({ key: s.group, title: t(`activity.groups.${s.group}`), data: s.items })),
     };
   }, [items, t]);
-  const goHome = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/")), [router]);
+  const goHome = useCallback(() => (goBack(router, "/")), [router]);
 
   const showSkeleton = items.length === 0 && (status === "idle" || status === "loading");
   const showError = items.length === 0 && status === "error";

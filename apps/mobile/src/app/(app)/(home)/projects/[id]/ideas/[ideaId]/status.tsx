@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useIdeas } from "../../../../../../../ideas/IdeasProvider";
 import { IDEA_STATUSES } from "../../../../../../../ideas/types";
 import { useIdeaScreen } from "../../../../../../../ideas/useIdeaScreen";
+import { goBack } from "../../../../../../../navigation/goBack";
 import { SheetFrame, SheetLink } from "../../../../../../../tasks/SheetFrame";
 import { useTheme } from "../../../../../../../theme/useTheme";
 import { Card } from "../../../../../../../ui/Card";
@@ -21,7 +22,7 @@ export default function IdeaStatusSheet() {
   const { idea } = useIdeaScreen(id, ideaId);
 
   const title = t("ideas.statusSheetTitle");
-  const done = <SheetLink label={t("ideas.done")} onPress={() => router.back()} strong />;
+  const done = <SheetLink label={t("ideas.done")} onPress={() => goBack(router, { pathname: "/projects/[id]/ideas/[ideaId]", params: { id, ideaId } })} strong />;
   if (!idea) {
     return (
       <SheetFrame title={title} right={done}>
@@ -44,7 +45,7 @@ export default function IdeaStatusSheet() {
                 accessibilityState={{ selected, checked: selected }}
                 onPress={() => {
                   if (!selected) void setStatus(id, idea.id, status);
-                  router.back();
+                  goBack(router, { pathname: "/projects/[id]/ideas/[ideaId]", params: { id, ideaId } });
                 }}
                 style={{
                   minHeight: layout.controlHeight,

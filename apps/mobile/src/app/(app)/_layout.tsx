@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { PlatformPressable } from "expo-router/react-navigation";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 
 import { fontFamily } from "../../theme/tokens";
 import { useTheme } from "../../theme/useTheme";
@@ -27,6 +29,9 @@ export default function AppLayout() {
         options={{
           title: t("tabs.home"),
           headerShown: false,
+          // On web the tab is a link, built with whatever params the open screen has; keep it a plain "/".
+          // Pressing it still switches tabs, as before.
+          ...(Platform.OS === "web" ? { tabBarButton: (props) => <PlatformPressable {...props} href="/" /> } : null),
           tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={iconSize.md} color={String(color)} />,
         }}
       />

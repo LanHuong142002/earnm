@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { ActivityBell } from "../../../activity/ActivityBell";
 import { ActivityMarkAll } from "../../../activity/ActivityMarkAll";
+import { parentHref } from "../../../navigation/goBack";
 import { fontFamily } from "../../../theme/tokens";
 import { useTheme } from "../../../theme/useTheme";
 import { HeaderBack } from "../../../ui/HeaderBack";
@@ -21,15 +22,16 @@ export default function HomeStackLayout() {
   const { colors } = useTheme();
   return (
     <Stack
-      screenOptions={{
+      screenOptions={({ route }) => ({
         gestureEnabled: true,
         headerBackButtonDisplayMode: "minimal",
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.accentStrong,
         headerTitleStyle: { fontFamily: fontFamily.extraBold, color: colors.text },
-        headerLeft: (props) => <HeaderBack canGoBack={props.canGoBack} />,
-      }}
+        // The parent comes from this screen's own route, not the focused one: a screen underneath keeps its own.
+        headerLeft: (props) => <HeaderBack canGoBack={props.canGoBack} fallbackHref={parentHref(route.name, route.params)} />,
+      })}
     >
       <Stack.Screen name="index" options={{ title: t("common.appName"), headerRight: () => <ActivityBell /> }} />
       <Stack.Screen name="activity" options={{ title: t("activity.title"), headerRight: () => <ActivityMarkAll /> }} />

@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { View } from "react-native";
+import { goBack } from "../../../../../../../navigation/goBack";
 import { Alert } from "../../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
@@ -35,10 +36,15 @@ export default function LabelFormSheet() {
   const [serverError, setServerError] = useState<string | null>(null);
   // Held while this sheet closes itself, so the "label is gone" close does not fire a second time.
   const closing = useRef(false);
-  useCloseWhenGone(gone, focused, closing, () => router.back());
+  // Where to go when there is nothing to go back to (the sheet's URL opened directly).
+  const parent =
+    taskId !== undefined
+      ? ({ pathname: "/projects/[id]/tasks/[taskId]", params: { id, taskId } } as const)
+      : ({ pathname: "/projects/[id]/tasks/labels", params: { id } } as const);
+  useCloseWhenGone(gone, focused, closing, () => goBack(router, parent));
 
   const title = t(editing ? "tasks.labels.editTitle" : "tasks.labels.newTitle");
-  const cancel = <SheetLink label={t("common.cancel")} onPress={() => router.back()} />;
+  const cancel = <SheetLink label={t("common.cancel")} onPress={() => goBack(router, parent)} />;
   if (!project || !ready || (editing && !label)) {
     return (
       <SheetFrame title={title} left={cancel}>
@@ -55,7 +61,7 @@ export default function LabelFormSheet() {
 
   const close = () => {
     closing.current = true;
-    router.back();
+    goBack(router, parent);
   };
 
   const save = () => {
@@ -108,7 +114,7 @@ export default function LabelFormSheet() {
         onPress: () => {
           closing.current = true;
           void deleteLabel(project.id, label.id)
-            .then(() => router.back())
+            .then(() => goBack(router, parent))
             .catch(() => {
               closing.current = false;
               Alert.alert(t("errors.generic"));

@@ -11,6 +11,7 @@ import { createTaskFromIdea } from "../../../../../../ideas/api";
 import { createTaskErrorKey, prefilledTaskForm } from "../../../../../../ideas/taskPrefill";
 import { ApiError } from "../../../../../../lib/api";
 import { useMembers } from "../../../../../../members/useMembers";
+import { goBack } from "../../../../../../navigation/goBack";
 import { useGoToProjectList } from "../../../../../../projects/useProjectNav";
 import { newProjectId } from "../../../../../../projects/newProjectId";
 import { useProjects } from "../../../../../../projects/ProjectsProvider";
@@ -69,7 +70,7 @@ export default function NewTaskScreen() {
       onSubmit={async (form) => {
         const result = await create(project.id, inputFromForm(form));
         // Back to the list the form was opened from; the filled-in form isn't left in the history.
-        if (result.ok) router.back();
+        if (result.ok) goBack(router, { pathname: "/projects/[id]/tasks", params: { id } });
         return result;
       }}
     />
@@ -101,8 +102,8 @@ function NewTaskFromIdea({ projectId, ideaId }: { projectId: string; ideaId: str
   const idea = ready ? (ideasFor(projectId).find((x) => x.id === ideaId) ?? null) : null;
   // The idea is gone (deleted meanwhile): nothing to make a task from.
   useEffect(() => {
-    if (ready && idea === null) router.back();
-  }, [ready, idea, router]);
+    if (ready && idea === null) goBack(router, { pathname: "/projects/[id]/tasks", params: { id: projectId } });
+  }, [ready, idea, router, projectId]);
 
   if (!idea) return <Screen edges={[]}>{null}</Screen>;
   const form = prefilledTaskForm(idea, labelsFor(projectId));

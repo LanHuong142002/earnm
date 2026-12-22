@@ -1,6 +1,7 @@
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { goBack } from "../../../../../../navigation/goBack";
 import { Alert } from "../../../../../../ui/alert";
 import { useTranslation } from "react-i18next";
 
@@ -84,7 +85,7 @@ export default function EditIngredientScreen() {
         style: "destructive",
         onPress: () => {
           void remove(project.id, first.id);
-          router.back();
+          goBack(router, { pathname: "/projects/[id]/ingredients", params: { id } });
         },
       },
     ]);
@@ -103,7 +104,7 @@ export default function EditIngredientScreen() {
             purchase,
             isDefault: form.isDefault,
           });
-          if (result.ok) router.back();
+          if (result.ok) goBack(router, { pathname: "/projects/[id]/ingredients", params: { id } });
           return result.ok;
         }}
         extra={
